@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="settings-page">
+
+    <h1 class="settings-title">⚙️ Account Settings</h1>
+
+    <!-- Profile Card -->
+
+    <div class="settings-card">
+
+        <h2>👤 Profile</h2>
+
+        <form method="POST">
+
+            <label>Full Name</label>
+            <input type="text" name="name" value="{{ current_user.name }}">
+
+            <label>Email</label>
+            <input type="email" value="{{ current_user.email }}" readonly>
+
+            <label>Contact Number</label>
+            <input type="text" name="contact" value="{{ current_user.contact }}">
+
+            <label>Theme</label>
+
+            <select name="theme">
+
+                <option value="dark"
+                {% if current_user.theme=="dark" %}selected{% endif %}>
+                    Dark
+                </option>
+
+                <option value="light"
+                {% if current_user.theme=="light" %}selected{% endif %}>
+                    Light
+                </option>
+
+            </select>
+
+            <button type="submit">
+
+                Save Changes
+
+            </button>
+
+        </form>
+
+    </div>
+
+    <!-- Premium -->
+
+    <div class="settings-card">
+
+        <h2>⭐ Premium</h2>
+
+        {% if current_user.is_premium %}
+
+            <p class="premium-active">
+                Premium Member ✅
+            </p>
+
+        {% else %}
+
+            <p>Current Plan : Free</p>
+
+            <a href="{{ url_for('upgrade') }}"
+               class="premium-btn">
+
+                Upgrade to Premium
+
+            </a>
+
+        {% endif %}
+
+    </div>
+
+    <!-- Logout -->
+
+    <div class="settings-card">
+
+        <h2>🚪 Account</h2>
+
+        <p>Want to leave for now?</p>
+
+        <a href="{{ url_for('logout') }}"
+           class="logout-btn">
+
+            Logout
+
+        </a>
+
+    </div>
+
+</div>
+
+{% endblock %}

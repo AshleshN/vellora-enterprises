@@ -1,0 +1,202 @@
+/* ===============================
+   NAVBAR & MOBILE DRAWER
+================================ */
+
+.navbar {
+    position: sticky;
+    top: 20px;
+    width: 92%;
+    max-width: 1400px;
+    margin: 20px auto;
+    padding: 16px 32px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    border-radius: 20px;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    z-index: 1000;
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.35);
+}
+
+.logo {
+    text-decoration: none;
+    color: white;
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: 4px;
+    z-index: 1002;
+}
+
+.logo span {
+    background: linear-gradient(90deg, var(--primary), var(--secondary));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.nav-links {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.nav-links a {
+    color: var(--text2);
+    text-decoration: none;
+    padding: 10px 18px;
+    border-radius: 12px;
+    transition: var(--transition);
+    font-weight: 500;
+    font-size: 15px;
+}
+
+.nav-links a:hover {
+    color: #ffffff;
+    background: rgba(59, 130, 246, 0.15);
+    transform: translateY(-2px);
+}
+
+.nav-links a.active {
+    color: #ffffff;
+    background: linear-gradient(135deg, var(--primary), var(--secondary));
+    box-shadow: 0 6px 20px rgba(59, 130, 246, 0.35);
+}
+
+/* Hamburger Toggle Button */
+.nav-toggle {
+    display: none;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    padding: 8px;
+    z-index: 1002;
+    flex-direction: column;
+    justify-content: space-around;
+    width: 40px;
+    height: 38px;
+}
+
+.hamburger-bar {
+    width: 24px;
+    height: 2px;
+    background: #ffffff;
+    border-radius: 4px;
+    transition: 0.35s ease;
+}
+
+/* Backdrop Overlay */
+.nav-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(4px);
+    z-index: 998;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.35s ease;
+}
+
+.nav-overlay.active {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+/* ===============================
+   MOBILE DRAWER BREAKPOINT (< 992px)
+================================ */
+@media (max-width: 992px) {
+    .nav-toggle {
+        display: flex;
+    }
+
+    .nav-links {
+        position: fixed;
+        top: 0;
+        right: -320px;
+        width: 300px;
+        height: 100vh;
+        background: rgba(11, 17, 32, 0.94);
+        backdrop-filter: blur(25px);
+        -webkit-backdrop-filter: blur(25px);
+        border-left: 1px solid var(--glass-border);
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 100px 30px 40px;
+        gap: 12px;
+        box-shadow: -15px 0 35px rgba(0, 0, 0, 0.5);
+        transition: right 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        z-index: 999;
+        overflow-y: auto;
+    }
+
+    .nav-links.open {
+        right: 0;
+    }
+
+    .nav-links a {
+        width: 100%;
+        padding: 12px 18px;
+        font-size: 16px;
+    }
+
+    .currency-wrapper {
+        width: 100%;
+        margin: 15px 0 0 0;
+    }
+
+    .currency-select {
+        width: 100%;
+        padding: 12px;
+    }
+
+    /* Animated Hamburger to "X" */
+    .nav-toggle.active .hamburger-bar:nth-child(1) {
+        transform: translateY(8px) rotate(45deg);
+    }
+    .nav-toggle.active .hamburger-bar:nth-child(2) {
+        opacity: 0;
+    }
+    .nav-toggle.active .hamburger-bar:nth-child(3) {
+        transform: translateY(-8px) rotate(-45deg);
+    }
+}
+
+/* Currency Selector Dropdown */
+.currency-wrapper {
+    display: inline-flex;
+    align-items: center;
+    margin-left: 8px;
+}
+
+.currency-select {
+    appearance: none;
+    -webkit-appearance: none;
+    background: rgba(255, 255, 255, 0.08);
+    color: #ffffff;
+    border: 1px solid var(--glass-border);
+    border-radius: 12px;
+    padding: 8px 14px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    backdrop-filter: blur(12px);
+    transition: var(--transition);
+    outline: none;
+}
+
+.currency-select:hover, 
+.currency-select:focus {
+    border-color: var(--primary);
+    background: rgba(59, 130, 246, 0.15);
+    box-shadow: 0 0 15px rgba(59, 130, 246, 0.3);
+}
+
+.currency-select option {
+    background: #0b1120;
+    color: #ffffff;
+}

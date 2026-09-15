@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="admin-page">
+
+    <div class="admin-header">
+        <div>
+            <h1>🛡 Admin Dashboard</h1>
+            <p>Manage Vellora users and inventory</p>
+        </div>
+        <a href="{{ url_for('add_product') }}" class="add-btn">
+            + Add Product
+        </a>
+    </div>
+
+    <!-- Statistics -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <h2>👥</h2>
+            <h1>{{ total_users }}</h1>
+            <p>Total Users</p>
+        </div>
+        <div class="stat-card">
+            <h2>⭐</h2>
+            <h1>{{ premium_users }}</h1>
+            <p>Premium Users</p>
+        </div>
+        <div class="stat-card">
+            <h2>🛡</h2>
+            <h1>{{ admin_users }}</h1>
+            <p>Admins</p>
+        </div>
+        <div class="stat-card">
+            <h2>📦</h2>
+            <h1>{{ total_products }}</h1>
+            <p>Products</p>
+        </div>
+    </div>
+
+    <!-- Users Table -->
+    <div class="admin-card">
+        <h2>👥 Registered Users</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Contact</th>
+                    <th>Premium</th>
+                    <th>Admin</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for user in users %}
+                <tr>
+                    <td>{{ user.id }}</td>
+                    <td>{{ user.name }}</td>
+                    <td>{{ user.email }}</td>
+                    <td>{{ user.contact or "-" }}</td>
+                    <td>{{ "⭐" if user.is_premium else "—" }}</td>
+                    <td>{{ "🛡" if user.is_admin else "—" }}</td>
+                    <td>
+                        <a href="{{ url_for('make_premium', user_id=user.id) }}">
+                            {{ "Revoke Premium" if user.is_premium else "Make Premium" }}
+                        </a>
+                        |
+                        <a href="{{ url_for('make_admin', user_id=user.id) }}">
+                            {{ "Revoke Admin" if user.is_admin else "Make Admin" }}
+                        </a>
+                        {% if user.id != current_user.id %}
+                        |
+                        <a href="{{ url_for('delete_user', user_id=user.id) }}"
+                           onclick="return confirm('Permanently delete this user?');"
+                           style="color: #ff8a8a;">
+                            Delete
+                        </a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Products Table -->
+    <div class="admin-card">
+        <h2>📦 Products</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Price</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for product in products %}
+                <tr>
+                    <td>{{ product.id }}</td>
+                    <td>{{ product.name }}</td>
+                    <td>${{ "%.2f"|format(product.price) }}</td>
+                    <td>
+                        <a href="{{ url_for('delete_product', product_id=product.id) }}"
+                           onclick="return confirm('Delete this product?');"
+                           style="color: #ff8a8a;">
+                            Delete
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+</div>
+
+{% endblock %}

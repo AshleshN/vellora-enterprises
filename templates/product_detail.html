@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="product-badge">
+Premium Choice
+</div>
+
+<div class="product-page">
+
+    <a href="{{ url_for('shopping') }}" class="back-btn">
+        ← Back to Shopping
+    </a>
+
+    <div class="product-container">
+
+        <div class="product-image-section">
+
+            <img src="{{ product.image }}" alt="{{ product.name }}">
+
+        </div>
+
+        <div class="product-details">
+
+            <h1 class="product-title">
+                {{ product.name }}
+            </h1>
+
+            <div class="product-price money" data-base-price="{{ product.price }}">
+                ${{ "%.2f"|format(product.price) }}
+            </div>
+
+            <p class="product-description">
+                {{ product.description }}
+            </p>
+
+            <div class="product-features">
+
+                <div>✅ Fast Delivery</div>
+                <div>✅ Premium Quality</div>
+                <div>✅ Secure Shopping</div>
+
+            </div>
+
+            <div class="product-buttons">
+
+                <a href="/add-to-cart/{{ product.id }}"
+                   class="cart-btn">
+                    🛒 Add to Cart
+                </a>
+
+                <a href="{{ product.affiliate_link }}"
+                   target="_blank"
+                   class="buy-btn">
+
+                    Buy Now →
+
+                </a>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<section class="related-products">
+
+    <h2>You May Also Like</h2>
+
+    <div class="related-grid">
+
+        {% for item in related_products %}
+
+        <a href="/product/{{ item.id }}" class="related-card">
+
+            <img src="{{ item.image }}">
+
+            <h3>{{ item.name }}</h3>
+
+            <p class="money" data-base-price="{{ item.price }}">${{ "%.2f"|format(item.price) }}</p>
+
+        </a>
+
+        {% endfor %}
+
+    </div>
+
+</section>
+
+{% endblock %}

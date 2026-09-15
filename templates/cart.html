@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="cart-page">
+    <h1 class="cart-title">🛒 My Cart</h1>
+
+    {% if cart %}
+
+    <div class="cart-layout">
+
+        <!-- LEFT -->
+
+        <div class="cart-items">
+
+            {% for item in cart %}
+
+            <div class="cart-card">
+
+                <img src="{{ item.product.image }}" class="cart-image">
+
+                <div class="cart-info">
+
+                    <h2>{{ item.product.name }}</h2>
+
+                    <div class="cart-price money" data-base-price="{{ item.product.price }}">
+                        ${{ "%.2f"|format(item.product.price) }}
+                    </div>
+
+                    <p>
+                        Quantity: <strong>{{ item.quantity }}</strong>
+                    </p>
+
+                    <p>
+                        Subtotal: <strong class="money" data-base-price="{{ item.subtotal }}">${{ "%.2f"|format(item.subtotal) }}</strong>
+                    </p>
+
+                    <div class="cart-actions">
+
+                        <a href="/decrease-cart/{{ item.product.id }}" class="qty-btn">
+                            −
+                        </a>
+
+                        <span class="qty-number">
+                            {{ item.quantity }}
+                        </span>
+
+                        <a href="/increase-cart/{{ item.product.id }}" class="qty-btn">
+                            +
+                        </a>
+
+                        <a href="/remove-from-cart/{{ item.product.id }}"
+                        class="remove-btn">
+
+                            Remove
+
+                        </a>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+{% endfor %}
+        </div>
+
+        <!-- RIGHT -->
+
+        <div class="summary-card">
+            <h2>Order Summary</h2>
+
+            <div class="summary-row">
+                <span>Items</span>
+                <span>{{ cart|length }}</span>
+            </div>
+
+            <div class="summary-row total">
+                <span>Total</span>
+                <span class="money" data-base-price="{{ total }}">${{ "%.2f"|format(total) }}</span>
+            </div>
+
+            <a href="{{ url_for('shopping') }}" class="continue-btn">
+                Continue Shopping
+            </a>
+
+            <form action="{{ url_for('create_checkout_session') }}" method="POST">
+                <button type="submit" class="checkout-btn btn-premium" style="width: 100%;">
+                    Pay with Card (Stripe) →
+                </button>
+            </form>
+        </div>
+    </div>
+
+    {% else %}
+
+    <div class="empty-cart">
+        <h2>Your cart is empty</h2>
+        <p>Looks like you haven't added anything yet.</p>
+        <a href="{{ url_for('shopping') }}" class="continue-btn">
+            Explore Products
+        </a>
+    </div>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,316 @@
+/*==============================
+        SHOPPING HERO
+==============================*/
+
+.shopping-hero{
+    text-align:center;
+    padding:100px 20px 70px;
+}
+
+.shopping-hero h1{
+    font-size:64px;
+    margin-bottom:20px;
+    padding-bottom:90px;
+    letter-spacing:4px;
+
+}
+
+.shopping-hero p{
+    max-width:700px;
+    margin:auto;
+    font-size:20px;
+    line-height:1.8;
+    opacity:.85;
+}
+
+/*==============================
+        SEARCH BAR
+==============================*/
+
+.search-section{
+
+    display:flex;
+
+    justify-content:center;
+
+    margin-bottom:70px;
+
+}
+
+.search-box{
+
+    width:100%;
+
+    max-width:750px;
+
+    display:flex;
+
+    align-items:center;
+
+    padding:18px 25px;
+
+    border-radius:18px;
+
+    background:var(--glass);
+
+    border:1px solid var(--glass-border);
+
+    backdrop-filter:blur(18px);
+
+    transition:var(--transition);
+
+}
+
+.search-box:hover{
+
+    transform:translateY(-3px);
+
+    box-shadow:0 15px 40px rgba(80,120,255,.25);
+
+}
+
+.search-box:focus-within{
+
+    border:1px solid #3B82F6;
+
+    box-shadow:0 0 25px rgba(79,140,255,.35);
+
+}
+
+.search-icon{
+
+    font-size:24px;
+
+    margin-right:15px;
+
+}
+
+.search-box input{
+
+    width:100%;
+
+    border:none;
+
+    outline:none;
+
+    background:transparent;
+
+    color:white;
+
+    font-size:18px;
+
+}
+
+.search-box input::placeholder{
+
+    color:rgba(255,255,255,.6);
+
+}
+
+/* ===========================
+   PRODUCT GRID
+=========================== */
+
+.products-grid{
+
+    width:90%;
+    margin:80px auto;
+
+    display:grid;
+
+    grid-template-columns:
+    repeat(auto-fit,minmax(280px,1fr));
+
+    gap:35px;
+
+}
+
+.product-card{
+
+    background:rgba(255,255,255,.06);
+    border:1px solid rgba(255,255,255,.08);
+    border-radius:22px;
+    display:flex;
+    flex-direction:column;
+    overflow:hidden;
+    backdrop-filter:blur(18px);
+    transition:.35s;
+
+}
+
+.product-card:hover{
+
+    transform:
+    translateY(-10px);
+
+    box-shadow:
+    0 25px 60px rgba(82,118,255,.25);
+
+}
+
+.product-image{
+
+    height:260px;
+
+    display:flex;
+
+    justify-content:center;
+
+    align-items:center;
+
+    background:linear-gradient(
+    135deg,
+    #182235,
+    #243844
+);
+
+}
+
+.product-image img{
+
+    width:80%;
+
+    height:220px;
+
+    object-fit:contain;
+
+    transition:.4s;
+
+}
+
+.product-card:hover img{
+
+    transform:scale(1.06);
+
+}
+
+.product-info{
+    flex:1;
+
+    display:flex;
+
+    flex-direction:column;
+
+    padding:25px;
+
+}
+
+.product-info h3{
+
+    font-size:26px;
+
+    margin-bottom:12px;
+
+}
+
+
+.price{
+
+    font-size:24px;
+
+    color:var(--primary);
+
+    font-weight:700;
+
+    margin-bottom:15px;
+
+}
+
+.description{
+
+    color:#b7c4cf;
+
+    line-height:1.7;
+
+    margin-bottom:22px;
+
+}
+
+.buy-btn{
+
+    display:inline-block;
+    padding:12px 26px;
+    border-radius:30px;
+
+    background:
+    linear-gradient(
+    90deg,
+    var(--primary),
+    var(--secondary)
+    );
+
+    color:white;
+    font-weight:600;
+    margin-top:auto;
+    transition:.3s;
+
+}
+
+.buy-btn:hover{
+
+    transform:translateY(-2px);
+
+    box-shadow:
+    0 10px 30px rgba(82,118,255,.45);
+
+}
+
+/*==============================
+        CATEGORY PILLS
+==============================*/
+
+.category-section{
+
+    display:flex;
+
+    justify-content:center;
+
+    flex-wrap:wrap;
+
+    gap:15px;
+
+    margin-bottom:70px;
+
+}
+
+.category-pill{
+
+    padding:14px 28px;
+
+    border:none;
+
+    border-radius:50px;
+
+    cursor:pointer;
+
+    font-size:16px;
+
+    font-weight:600;
+
+    color:white;
+
+    backdrop-filter:blur(20px);
+
+    background:var(--glass);
+
+    border:1px solid var(--glass-border);
+
+    transition:var(--transition);
+}
+
+.category-pill:hover{
+
+    transform:translateY(-3px);
+
+    box-shadow:0 10px 30px rgba(80,120,255,.25);
+
+}
+
+.category-pill.active {
+    background: linear-gradient(
+        135deg,
+        var(--primary),
+        var(--secondary)
+    );
+    box-shadow: 0 0 25px rgba(79, 140, 255, 0.35);
+}

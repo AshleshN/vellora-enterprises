@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block content %}
+
+<section class="shopping-hero">
+    <h1>Shopping</h1>
+    <p>
+        Discover premium products carefully selected to deliver
+        quality, style, and value.
+    </p>
+</section>
+
+<section class="search-section">
+    <div class="search-box">
+        <span class="search-icon">🔍</span>
+        <input
+            type="text"
+            id="searchInput"
+            placeholder="Search products by title or description..."
+            autocomplete="off"
+        >
+        <button id="clearSearch" style="display: none; background: none; border: none; color: #b7c4cf; cursor: pointer; font-size: 16px;">✕</button>
+    </div>
+</section>
+
+<section class="category-section">
+    <button class="category-pill active" data-category="all">
+        All Products
+    </button>
+    <button class="category-pill" data-category="phones">
+        Phones
+    </button>
+    <button class="category-pill" data-category="laptops">
+        Laptops
+    </button>
+    <button class="category-pill" data-category="audio">
+        Audio
+    </button>
+    <button class="category-pill" data-category="wearables">
+        Wearables
+    </button>
+    <button class="category-pill" data-category="gaming">
+        Gaming
+    </button>
+</section>
+
+<section class="products-grid" id="productsGrid">
+    {% for product in products %}
+    {# Infer category based on name/description keywords for immediate filtering #}
+    {% set p_text = (product.name ~ ' ' ~ (product.description or ''))|lower %}
+    {% set inferred_category = 'general' %}
+    {% if 'phone' in p_text or 'iphone' in p_text or 'galaxy' in p_text or 'pixel' in p_text %}
+        {% set inferred_category = 'phones' %}
+    {% elif 'laptop' in p_text or 'macbook' in p_text or 'notebook' in p_text or 'pc' in p_text %}
+        {% set inferred_category = 'laptops' %}
+    {% elif 'headphone' in p_text or 'earbuds' in p_text or 'audio' in p_text or 'speaker' in p_text or 'airpods' in p_text %}
+        {% set inferred_category = 'audio' %}
+    {% elif 'watch' in p_text or 'band' in p_text or 'wearable' in p_text %}
+        {% set inferred_category = 'wearables' %}
+    {% elif 'game' in p_text or 'playstation' in p_text or 'xbox' in p_text or 'controller' in p_text or 'gpu' in p_text %}
+        {% set inferred_category = 'gaming' %}
+    {% endif %}
+
+    <div class="product-card"
+         data-name="{{ product.name|lower }}"
+         data-description="{{ (product.description or '')|lower }}"
+         data-category="{{ inferred_category }}">
+
+        <div class="product-image">
+            <img src="{{ product.image }}" alt="{{ product.name }}">
+        </div>
+
+        <div class="product-info">
+            <h3>{{ product.name }}</h3>
+            <p class="price money" data-base-price="{{ product.price }}">${{ "%.2f"|format(product.price) }}</p>
+            <p class="description">{{ product.description or "Crafted with premium materials." }}</p>
+
+            <a href="{{ url_for('product_detail', product_id=product.id) }}" class="buy-btn">
+               View Details →
+            </a>
+        </div>
+    </div>
+    {% endfor %}
+</section>
+
+<!-- No Results Notice -->
+<div id="noProductsFound" style="display: none; text-align: center; padding: 60px 20px;">
+    <h3 style="font-size: 26px; margin-bottom: 10px;">No Matching Products Found</h3>
+    <p style="color: #b7c4cf; font-size: 16px;">Try adjusting your search terms or clearing the category filter.</p>
+</div>
+
+{% endblock %}

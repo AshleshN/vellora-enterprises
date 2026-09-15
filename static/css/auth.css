@@ -1,0 +1,62 @@
+/*=========================
+    LOGIN / SIGNUP LINKS
+=========================*/
+
+.form-switch{
+
+    margin-top:25px;
+
+    text-align:center;
+
+}
+
+.form-switch p{
+
+    color:#b9c5d1;
+
+    margin-bottom:10px;
+
+}
+
+.switch-btn{
+
+    display:inline-block;
+
+    padding:10px 22px;
+
+    border-radius:12px;
+
+    text-decoration:none;
+
+    color:white;
+
+    background:var(--glass);
+
+    border:1px solid var(--glass-border);
+
+    transition:var(--transition);
+
+}
+
+.switch-btn:hover{
+
+    background:
+    linear-gradient(
+    135deg,
+    var(--primary),
+    var(--secondary));
+
+    color:white;
+
+    transform:translateY(-2px);
+
+}
+
+/*=========================
+      LOGIN SECTION
+=========================*/
+.login-btn{
+
+    border:1px solid rgba(255,255,255,.2);
+
+}
