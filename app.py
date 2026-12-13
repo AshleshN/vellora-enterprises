@@ -307,11 +307,23 @@ def create_checkout_session():
 @app.route("/payment-success")
 @login_required
 def payment_success():
-    # Empty the user's cart upon confirmed checkout
+    checkout_id = request.args.get("session_id", "")
+    if not checkout_id or not app.config.get("STRIPE_SECRET_KEY"):
+        flash("Payment could not be verified. Your cart has been kept.", "error")
+        return redirect(url_for("cart"))
+    try:
+        checkout = stripe.checkout.Session.retrieve(checkout_id)
+        if checkout.payment_status != "paid" or checkout.customer_email != current_user.email:
+            flash("Payment is not confirmed. Your cart has been kept.", "error")
+            return redirect(url_for("cart"))
+    except Exception:
+        app.logger.exception("Stripe checkout verification failed")
+        flash("Payment verification is temporarily unavailable. Your cart has been kept.", "error")
+        return redirect(url_for("cart"))
     session.pop("cart", None)
     session.modified = True
-    flash("Payment successful! Your order has been placed.", "success")
-    return render_template("home.html")
+    flash("Payment confirmed by the payment provider.", "success")
+    return redirect(url_for("home"))
 
 
 @app.route("/payment-cancel")
