@@ -76,7 +76,7 @@ class CheckoutFlowTests(unittest.TestCase):
         self.assertIn(b'name="phone"', response.data)
         self.assertIn(b'name="address_line1"', response.data)
         self.assertIn(b'value="upi"', response.data)
-        self.assertIn(b'125.50', response.data)
+        self.assertIn(b'251.00', response.data)
 
     def test_checkout_creates_upi_session_using_database_total(self):
         fake_session = SimpleNamespace(id="cs_test_checkout", url="https://checkout.stripe.com/test")
