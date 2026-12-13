@@ -75,12 +75,7 @@
                 Continue Shopping
             </a>
 
-            <form action="{{ url_for('create_checkout_session') }}" method="POST">
-                {{ csrf_token() }}
-                <button type="submit" class="checkout-btn btn-premium" style="width: 100%;">
-                    Pay with Card (Stripe) →
-                </button>
-            </form>
+            <a href="{{ url_for('checkout') }}" class="checkout-btn btn-premium" style="display:block;text-align:center;width:100%;padding:14px;">Continue to Secure Checkout →</a>
         </div>
     </div>
 
