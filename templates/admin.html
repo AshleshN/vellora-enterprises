@@ -85,6 +85,9 @@
                     <th>ID</th>
                     <th>Name</th>
                     <th>Price</th>
+                    <th>Sales type</th>
+                    <th>Category</th>
+                    <th>Active</th>
                     <th>Action</th>
                 </tr>
             </thead>
@@ -93,7 +96,10 @@
                 <tr>
                     <td>{{ product.id }}</td>
                     <td>{{ product.name }}</td>
-                    <td>${{ "%.2f"|format(product.price) }}</td>
+                    <td>{{ product.currency }} {{ "%.2f"|format(product.price) }}</td>
+                    <td>{{ product.sale_type }}</td>
+                    <td>{{ product.category }}</td>
+                    <td>{{ "Yes" if product.is_active else "No" }}</td>
                     <td>
                         <form method="POST" action="{{ url_for('delete_product', product_id=product.id) }}" class="inline-form" onsubmit="return confirm('Delete this product?');">{{ csrf_token() }}<button type="submit" style="color: #ff8a8a;">Delete</button></form>
                     </td>
