@@ -102,6 +102,7 @@ class Order(db.Model):
     country = db.Column(db.String(2), nullable=False, default="IN")
     payment_method = db.Column(db.String(20), nullable=False, default="card")
     cod_fee = db.Column(db.Float, nullable=False, default=0.0)
+    checkout_token = db.Column(db.String(64), unique=True, index=True)
     created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
     items = db.relationship("OrderItem", backref="order", cascade="all, delete-orphan")
@@ -416,8 +417,9 @@ def checkout():
     if not products:
         flash("Your cart is empty.", "info")
         return redirect(url_for("cart"))
+    session.setdefault("checkout_token", secrets.token_urlsafe(32))
     cod_fee = 14.0 if currency == "INR" else 0.0
-    return render_template("checkout.html", items=products, total=round(total, 2), currency=currency, cod_fee=cod_fee)
+    return render_template("checkout.html", items=products, total=round(total, 2), currency=currency, cod_fee=cod_fee, checkout_token=session["checkout_token"])
 
 
 @app.route("/create-checkout-session", methods=["POST"])
@@ -433,6 +435,16 @@ def create_checkout_session():
     postal = request.form.get("postal_code", "").strip()
     country = request.form.get("country", "IN").strip().upper()
     payment_method = request.form.get("payment_method", "card").strip().lower()
+    checkout_token = request.form.get("checkout_token", "").strip()
+    if checkout_token:
+        previous_order = Order.query.filter_by(user_id=current_user.id, checkout_token=checkout_token).first()
+        if previous_order:
+            if previous_order.payment_method == "cod" and previous_order.status == "cod_pending":
+                return redirect(url_for("order_confirmation", order_id=previous_order.id))
+            return redirect(url_for("orders"))
+    if not checkout_token or checkout_token != session.get("checkout_token"):
+        flash("This checkout form has expired. Please review your cart and try again.", "error")
+        return redirect(url_for("checkout"))
     if not all([name, phone, address1, city, state, postal]) or not phone.replace("+", "").replace("-", "").replace(" ", "").isdigit():
         flash("Enter your name, valid phone number and complete delivery address.", "error")
         return redirect(url_for("checkout"))
@@ -480,7 +492,8 @@ def create_checkout_session():
         currency=currency, total_amount=total_minor / 100, buyer_name=name, phone=phone,
         address_line1=address1, address_line2=address2 or None,
         city=city, state=state, postal_code=postal, country=country,
-        payment_method=payment_method, cod_fee=cod_fee_minor / 100
+        payment_method=payment_method, cod_fee=cod_fee_minor / 100,
+        checkout_token=checkout_token
     )
     for product, quantity, _ in products:
         order.items.append(OrderItem(
@@ -501,6 +514,7 @@ def create_checkout_session():
                 product.stock_quantity -= quantity
         CartItem.query.filter_by(user_id=current_user.id).delete(synchronize_session=False)
         db.session.commit()
+        session.pop("checkout_token", None)
         return redirect(url_for("order_confirmation", order_id=order.id))
 
     if not app.config.get("STRIPE_SECRET_KEY") or not app.config.get("STRIPE_WEBHOOK_SECRET"):
@@ -524,16 +538,25 @@ def create_checkout_session():
             } for product, quantity, unit_minor in products],
             metadata={"order_id": str(order.id), "user_id": str(current_user.id)},
             success_url=url_for("payment_success", _external=True, _scheme=app.config["PREFERRED_URL_SCHEME"]) + "?session_id={CHECKOUT_SESSION_ID}",
-            cancel_url=url_for("payment_cancel", _external=True, _scheme=app.config["PREFERRED_URL_SCHEME"])
+            cancel_url=url_for("payment_cancel", _external=True, _scheme=app.config["PREFERRED_URL_SCHEME"]),
+            idempotency_key="vellora-checkout-{}-{}".format(current_user.id, checkout_token)
         )
         order.stripe_checkout_session_id = checkout_session.id
         db.session.commit()
+        session.pop("checkout_token", None)
         return redirect(checkout_session.url, code=303)
     except Exception:
         db.session.rollback()
         app.logger.exception("Unable to create Stripe checkout session")
         flash("Payment setup failed. Your cart has been kept; please try again later.", "error")
         return redirect(url_for("checkout"))
+
+
+@app.route("/orders")
+@login_required
+def orders():
+    customer_orders = Order.query.filter_by(user_id=current_user.id).order_by(Order.created_at.desc()).limit(50).all()
+    return render_template("orders.html", orders=customer_orders)
 
 
 @app.route("/order-confirmation/<int:order_id>")
