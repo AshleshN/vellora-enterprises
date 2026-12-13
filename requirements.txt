@@ -6,3 +6,4 @@ Flask-WTF>=1.2,<2.0
 stripe>=12.0,<15.0
 gunicorn==25.1.0
 psycopg2-binary==2.9.11
+resend==2.57.1
