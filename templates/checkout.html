@@ -9,6 +9,7 @@
     <div class="checkout-layout">
         <form class="checkout-form" method="POST" action="{{ url_for('create_checkout_session') }}">
             {{ csrf_token() }}
+            <input type="hidden" name="checkout_token" value="{{ checkout_token }}">
             <h2>Contact & delivery address</h2>
             <label for="name">Full name</label>
             <input id="name" name="name" autocomplete="name" value="{{ current_user.name }}" required maxlength="120">
