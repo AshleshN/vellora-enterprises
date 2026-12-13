@@ -2,21 +2,18 @@
 {% block content %}
 
 <div class="form-card tilt">
-    <h2>Create Account</h2>
+    <h2>Login</h2>
     <form method="POST">
-        {{ csrf_token() }}
-        <input type="text" name="name" placeholder="Full Name" required>
-        <input type="email" name="email" placeholder="Email address" required>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="email" name="email" placeholder="Email" required>
         <input type="password" name="password" placeholder="Password" required>
-        <button type="submit">Signup</button>
-
+        <button type="submit">Login</button>
         <div class="form-switch">
-            <p>Already have an account?</p>
-
-            <a href="{{ url_for('login') }}" class="switch-btn">
-                Login
-            </a>
-        </div>
+        <p>Don't have an account?</p>
+        <a href="{{ url_for('signup') }}" class="switch-btn">
+          Create an Account
+        </a>
+</div>
     </form>
 </div>
 
