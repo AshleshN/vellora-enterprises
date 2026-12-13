@@ -52,6 +52,46 @@ def upgrade():
             sa.Column("referrer_user_id", sa.Integer(), sa.ForeignKey("user.id", ondelete="SET NULL"), nullable=True),
         )
 
+    tables = set(inspect(bind).get_table_names())
+    if "order" not in tables:
+        op.create_table(
+            "order",
+            sa.Column("id", sa.Integer(), primary_key=True),
+            sa.Column("user_id", sa.Integer(), sa.ForeignKey("user.id", ondelete="RESTRICT"), nullable=False),
+            sa.Column("status", sa.String(length=20), nullable=False, server_default="pending"),
+            sa.Column("currency", sa.String(length=3), nullable=False),
+            sa.Column("total_amount", sa.Float(), nullable=False),
+            sa.Column("stripe_checkout_session_id", sa.String(length=255), nullable=True, unique=True),
+            sa.Column("stripe_payment_intent_id", sa.String(length=255), nullable=True, unique=True),
+            sa.Column("created_at", sa.DateTime(), nullable=False),
+            sa.Column("updated_at", sa.DateTime(), nullable=False),
+        )
+        op.create_index("ix_order_user_id", "order", ["user_id"])
+        op.create_index("ix_order_status", "order", ["status"])
+    if "order_item" not in set(inspect(bind).get_table_names()):
+        op.create_table(
+            "order_item",
+            sa.Column("id", sa.Integer(), primary_key=True),
+            sa.Column("order_id", sa.Integer(), sa.ForeignKey("order.id", ondelete="CASCADE"), nullable=False),
+            sa.Column("product_id", sa.Integer(), sa.ForeignKey("product.id", ondelete="SET NULL"), nullable=True),
+            sa.Column("product_name", sa.String(length=200), nullable=False),
+            sa.Column("sku", sa.String(length=80), nullable=True),
+            sa.Column("unit_price", sa.Float(), nullable=False),
+            sa.Column("quantity", sa.Integer(), nullable=False),
+            sa.Column("currency", sa.String(length=3), nullable=False),
+        )
+        op.create_index("ix_order_item_order_id", "order_item", ["order_id"])
+    if "payment_event" not in set(inspect(bind).get_table_names()):
+        op.create_table(
+            "payment_event",
+            sa.Column("id", sa.Integer(), primary_key=True),
+            sa.Column("provider_event_id", sa.String(length=255), nullable=False, unique=True),
+            sa.Column("event_type", sa.String(length=120), nullable=False),
+            sa.Column("received_at", sa.DateTime(), nullable=False),
+            sa.Column("processed_at", sa.DateTime(), nullable=True),
+            sa.Column("order_id", sa.Integer(), sa.ForeignKey("order.id", ondelete="SET NULL"), nullable=True),
+        )
+
 
 def downgrade():
     # Preserve product and click data; rollback intentionally avoids destructive drops.
