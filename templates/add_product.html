@@ -5,7 +5,7 @@
     <h2>Add Product</h2>
 
     <form method="POST">
-        {{ csrf_token() }}
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="text" name="name" placeholder="Product Name" required>
         <input type="number" name="price" placeholder="Price" min="0.01" step="0.01" required>
         <label>Sales type</label>
