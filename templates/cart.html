@@ -1,96 +1,53 @@
 {% extends "base.html" %}
-
 {% block content %}
-
-<div class="cart-page">
-    <h1 class="cart-title">🛒 My Cart</h1>
-
-    {% if cart %}
-
-    <div class="cart-layout">
-
-        <!-- LEFT -->
-
-        <div class="cart-items">
-
-            {% for item in cart %}
-
-            <div class="cart-card">
-
-                <img src="{{ item.product.image }}" class="cart-image">
-
-                <div class="cart-info">
-
-                    <h2>{{ item.product.name }}</h2>
-
-                    <div class="cart-price money" data-base-price="{{ item.product.price }}" data-base-currency="{{ item.product.currency }}">
-                        {{ item.product.currency }} {{ "%.2f"|format(item.product.price) }}
-                    </div>
-
-                    <p>
-                        Quantity: <strong>{{ item.quantity }}</strong>
-                    </p>
-
-                    <p>
-                        Subtotal: <strong class="money" data-base-price="{{ item.subtotal }}" data-base-currency="{{ item.product.currency }}">{{ item.product.currency }} {{ "%.2f"|format(item.subtotal) }}</strong>
-                    </p>
-
-                    <div class="cart-actions">
-
-                        <form method="POST" action="{{ url_for('decrease_cart', product_id=item.product.id) }}" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="qty-btn">−</button></form>
-
-                        <span class="qty-number">
-                            {{ item.quantity }}
-                        </span>
-
-                        <form method="POST" action="{{ url_for('increase_cart', product_id=item.product.id) }}" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="qty-btn">+</button></form>
-
-                        <form method="POST" action="{{ url_for('remove_from_cart', product_id=item.product.id) }}" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="remove-btn">Remove</button></form>
-
-                    </div>
-
-                </div>
-
-            </div>
-
-{% endfor %}
+<section class="cart-page">
+  <header class="cart-heading">
+    <div><span class="cart-eyebrow">YOUR SELECTION</span><h1>Your <em>cart.</em></h1><p>A considered collection of things you've chosen.</p></div>
+    {% if cart %}<span class="cart-count">{{ cart|sum(attribute='quantity') }} {{ 'item' if cart|sum(attribute='quantity') == 1 else 'items' }}</span>{% endif %}
+  </header>
+  {% if cart %}
+  <div class="cart-layout">
+    <div class="cart-items">
+      <div class="cart-list-heading"><span>ITEM DETAILS</span><span>{{ cart|length }} {{ 'product' if cart|length == 1 else 'products' }}</span></div>
+      {% for item in cart %}
+      <article class="cart-card">
+        <div class="cart-image-wrap"><img src="{{ item.product.image }}" class="cart-image" alt="{{ item.product.name }}"></div>
+        <div class="cart-info">
+          <div class="cart-item-heading">
+            <div><span class="cart-item-label">VELLORA COLLECTION</span><h2>{{ item.product.name }}</h2></div>
+            <strong class="cart-price money" data-base-price="{{ item.product.price }}" data-base-currency="{{ item.product.currency }}">{{ item.product.currency }} {{ "%.2f"|format(item.product.price) }}</strong>
+          </div>
+          <div class="cart-item-bottom">
+            <div class="cart-quantity"><span class="quantity-label">QUANTITY</span><div class="cart-actions">
+              <form method="POST" action="{{ url_for('decrease_cart', product_id=item.product.id) }}" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="qty-btn" aria-label="Decrease quantity of {{ item.product.name }}">−</button></form>
+              <span class="qty-number">{{ item.quantity }}</span>
+              <form method="POST" action="{{ url_for('increase_cart', product_id=item.product.id) }}" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="qty-btn" aria-label="Increase quantity of {{ item.product.name }}">+</button></form>
+            </div></div>
+            <div class="cart-subtotal"><span>SUBTOTAL</span><strong class="money" data-base-price="{{ item.subtotal }}" data-base-currency="{{ item.product.currency }}">{{ item.product.currency }} {{ "%.2f"|format(item.subtotal) }}</strong></div>
+            <form method="POST" action="{{ url_for('remove_from_cart', product_id=item.product.id) }}" class="inline-form cart-remove-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="remove-btn">Remove</button></form>
+          </div>
         </div>
-
-        <!-- RIGHT -->
-
-        <div class="summary-card">
-            <h2>Order Summary</h2>
-
-            <div class="summary-row">
-                <span>Items</span>
-                <span>{{ cart|length }}</span>
-            </div>
-
-            <div class="summary-row total">
-                <span>Total</span>
-                <span class="money" data-base-price="{{ total }}" data-base-currency="{{ cart[0].product.currency }}">{{ cart[0].product.currency }} {{ "%.2f"|format(total) }}</span>
-            </div>
-
-            <a href="{{ url_for('shopping') }}" class="continue-btn">
-                Continue Shopping
-            </a>
-
-            <a href="{{ url_for('checkout') }}" class="checkout-btn btn-premium" style="display:block;text-align:center;width:100%;padding:14px;">Continue to Secure Checkout →</a>
-        </div>
+      </article>
+      {% endfor %}
+      <a href="{{ url_for('shopping') }}" class="cart-back-link"><span aria-hidden="true">←</span> Continue exploring</a>
     </div>
-
-    {% else %}
-
-    <div class="empty-cart">
-        <h2>Your cart is empty</h2>
-        <p>Looks like you haven't added anything yet.</p>
-        <a href="{{ url_for('shopping') }}" class="continue-btn">
-            Explore Products
-        </a>
-    </div>
-
-    {% endif %}
-
-</div>
-
+    <aside class="summary-card">
+      <span class="summary-eyebrow">A FINAL LOOK</span><h2>Order summary</h2>
+      <div class="summary-row"><span>Products</span><span>{{ cart|length }}</span></div>
+      <div class="summary-row"><span>Total quantity</span><span>{{ cart|sum(attribute='quantity') }}</span></div>
+      <div class="summary-divider"></div>
+      <div class="summary-row summary-total"><span>Subtotal</span><strong class="money" data-base-price="{{ total }}" data-base-currency="{{ cart[0].product.currency }}">{{ cart[0].product.currency }} {{ "%.2f"|format(total) }}</strong></div>
+      <p class="summary-note">Delivery and any applicable charges are shown during checkout.</p>
+      <a href="{{ url_for('checkout') }}" class="checkout-btn">Continue to checkout <span aria-hidden="true">↗</span></a>
+      <div class="summary-assurance"><span aria-hidden="true">✳</span> A thoughtful experience, from start to finish.</div>
+    </aside>
+  </div>
+  {% else %}
+  <div class="empty-cart">
+    <span class="empty-cart-mark" aria-hidden="true">V</span><span class="premium-overline">NOTHING HERE, JUST YET</span>
+    <h2>Your cart is waiting.</h2><p>When something catches your eye, you can keep it here while you explore.</p>
+    <a href="{{ url_for('shopping') }}" class="empty-cart-button">Explore the collection <span aria-hidden="true">↗</span></a>
+  </div>
+  {% endif %}
+</section>
 {% endblock %}
