@@ -136,6 +136,8 @@ def issue_verification_code(user, is_resend=False):
         return "verified"
     if record and (now - record.sent_at).total_seconds() < 60:
         return "cooldown"
+    if record and record.sent_at <= now - timedelta(hours=24):
+        record.resend_count = 0
     if record and record.sent_at > now - timedelta(hours=24) and record.resend_count >= 5:
         return "limit"
 
@@ -263,45 +265,10 @@ def remove_from_cart(product_id):
 @app.route("/create-checkout-session", methods=["POST"])
 @login_required
 def create_checkout_session():
-    cart_dict = get_cart()
-
-    if not cart_dict:
-        flash("Your cart is empty.", "error")
-        return redirect(url_for("cart"))
-
-    line_items = []
-
-    for product_id_str, quantity in cart_dict.items():
-        product = db.session.get(Product, int(product_id_str))
-        if product:
-            line_items.append({
-                "price_data": {
-                    "currency": "usd",
-                    "product_data": {
-                        "name": product.name,
-                        "description": product.description or "Luxury Item",
-                        # Optional: pass product images if URLs are public HTTPS
-                        # "images": [product.image] if product.image and product.image.startswith("https://") else []
-                    },
-                    # Stripe requires price in smallest currency unit (cents for USD)
-                    "unit_amount": int(product.price * 100),
-                },
-                "quantity": quantity,
-            })
-
-    try:
-        checkout_session = stripe.checkout.Session.create(
-            payment_method_types=["card"],
-            line_items=line_items,
-            mode="payment",
-            customer_email=current_user.email,
-            success_url=url_for("payment_success", _external=True) + "?session_id={CHECKOUT_SESSION_ID}",
-            cancel_url=url_for("payment_cancel", _external=True),
-        )
-        return redirect(checkout_session.url, code=303)
-    except Exception as e:
-        flash(f"Payment initiation failed: {str(e)}", "error")
-        return redirect(url_for("cart"))
+    # Checkout stays disabled until direct-sale products, orders, and verified
+    # payment webhooks are implemented in the commerce phase.
+    flash("Secure checkout is being prepared. Your cart has not been changed.", "info")
+    return redirect(url_for("cart"))
 
 
 @app.route("/payment-success")
