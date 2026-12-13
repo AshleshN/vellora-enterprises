@@ -799,15 +799,44 @@ def settings():
 def admin_dashboard():
     users = User.query.all()
     products = Product.query.all()
+    recent_orders = Order.query.order_by(Order.created_at.desc()).limit(100).all()
     return render_template(
         "admin.html",
         users=users,
         products=products,
+        orders=recent_orders,
         total_users=len(users),
         premium_users=User.query.filter_by(is_premium=True).count(),
         admin_users=User.query.filter_by(is_admin=True).count(),
         total_products=len(products)
     )
+
+@app.route("/admin/order/<int:order_id>/<action>", methods=["POST"])
+@login_required
+@admin_required
+def admin_update_order(order_id, action):
+    order = db.session.get(Order, order_id)
+    if not order:
+        return redirect(url_for("admin_dashboard"))
+    if order.payment_method != "cod" or order.status != "cod_pending":
+        flash("Only pending Cash on Delivery orders can be updated here.", "error")
+        return redirect(url_for("admin_dashboard"))
+    if action == "delivered":
+        order.status = "cod_delivered"
+        flash("COD order marked as delivered.", "success")
+    elif action == "cancel":
+        for item in order.items:
+            product = db.session.get(Product, item.product_id) if item.product_id else None
+            if product and product.stock_quantity is not None:
+                product.stock_quantity += item.quantity
+        order.status = "cod_cancelled"
+        flash("COD order cancelled and reserved stock returned where possible.", "info")
+    else:
+        flash("Unsupported order action.", "error")
+        return redirect(url_for("admin_dashboard"))
+    db.session.commit()
+    return redirect(url_for("admin_dashboard"))
+
 
 @app.route("/add-product", methods=["GET", "POST"])
 @login_required
