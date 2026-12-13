@@ -1,16 +1,47 @@
 import os
+from pathlib import Path
+
 
 class Config:
-    SECRET_KEY = os.environ.get("SECRET_KEY", "vellora-dev-key-change-in-production")
+    """Shared application configuration.
 
-    database_url = os.environ.get("DATABASE_URL", "sqlite:///database.db")
-    if database_url and database_url.startswith("postgres://"):
-        database_url = database_url.replace("postgres://", "postgresql://", 1)
+    Production deployments must provide secrets through environment variables.
+    Local development gets a random per-process key rather than a committed key.
+    """
 
-    SQLALCHEMY_DATABASE_URI = database_url
+    ENV = os.environ.get("VELLORA_ENV", os.environ.get("FLASK_ENV", "development")).lower()
+    DEBUG = ENV == "development"
+    SECRET_KEY = os.environ.get("SECRET_KEY")
+    if not SECRET_KEY:
+        if ENV == "production":
+            raise RuntimeError("SECRET_KEY must be set in production.")
+        import secrets
+        SECRET_KEY = secrets.token_hex(32)
+
+    SESSION_COOKIE_HTTPONLY = True
+    SESSION_COOKIE_SAMESITE = "Lax"
+    SESSION_COOKIE_SECURE = ENV == "production"
+    REMEMBER_COOKIE_HTTPONLY = True
+    REMEMBER_COOKIE_SECURE = ENV == "production"
+    PREFERRED_URL_SCHEME = "https" if ENV == "production" else "http"
+
+    SQLALCHEMY_DATABASE_URI = os.environ.get("DATABASE_URL", "sqlite:///vellora-dev.db").replace(
+        "postgres://", "postgresql://", 1
+    )
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+    SQLALCHEMY_ENGINE_OPTIONS = {"pool_pre_ping": True}
 
-    # Stripe Configuration
-    STRIPE_SECRET_KEY = os.environ.get("STRIPE_SECRET_KEY", "sk_test_your_test_key_here")
-    STRIPE_PUBLISHABLE_KEY = os.environ.get("STRIPE_PUBLISHABLE_KEY", "pk_test_your_test_key_here")
-    
+    # Payment integration stays disabled until a real secret is configured.
+    STRIPE_SECRET_KEY = os.environ.get("STRIPE_SECRET_KEY")
+    STRIPE_PUBLISHABLE_KEY = os.environ.get("STRIPE_PUBLISHABLE_KEY")
+    STRIPE_WEBHOOK_SECRET = os.environ.get("STRIPE_WEBHOOK_SECRET")
+
+    # SMTP is provider-neutral: Gmail, Outlook, or a transactional email provider.
+    MAIL_SERVER = os.environ.get("MAIL_SERVER")
+    MAIL_PORT = int(os.environ.get("MAIL_PORT", "587"))
+    MAIL_USE_TLS = os.environ.get("MAIL_USE_TLS", "true").lower() == "true"
+    MAIL_USE_SSL = os.environ.get("MAIL_USE_SSL", "false").lower() == "true"
+    MAIL_USERNAME = os.environ.get("MAIL_USERNAME")
+    MAIL_PASSWORD = os.environ.get("MAIL_PASSWORD")
+    MAIL_DEFAULT_SENDER = os.environ.get("MAIL_DEFAULT_SENDER") or MAIL_USERNAME
+    EMAIL_VERIFICATION_TTL_MINUTES = int(os.environ.get("EMAIL_VERIFICATION_TTL_MINUTES", "10"))
