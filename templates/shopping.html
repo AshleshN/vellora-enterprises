@@ -1,76 +1,55 @@
 {% extends "base.html" %}
 {% block content %}
+<section class="shop-page">
+    <header class="shop-intro">
+        <p class="shop-kicker">THE VELLORA EDIT</p>
+        <h1>Find your <em>everyday favourite.</em></h1>
+        <p class="shop-lede">A considered collection of useful, beautiful things — selected to make everyday living feel a little more special.</p>
+        <div class="shop-meta"><span>Thoughtful picks</span><span class="meta-dot">•</span><span>Made for your everyday</span></div>
+    </header>
 
-<section class="shopping-hero">
-    <h1>Shopping</h1>
-    <p>
-        Discover premium products carefully selected to deliver
-        quality, style, and value.
-    </p>
-</section>
-
-<section class="search-section">
-    <div class="search-box">
-        <span class="search-icon">🔍</span>
-        <input
-            type="text"
-            id="searchInput"
-            placeholder="Search products by title or description..."
-            autocomplete="off"
-        >
-        <button id="clearSearch" style="display: none; background: none; border: none; color: #b7c4cf; cursor: pointer; font-size: 16px;">✕</button>
-    </div>
-</section>
-
-<section class="category-section">
-    <button class="category-pill active" data-category="all">
-        All Products
-    </button>
-    <button class="category-pill" data-category="phones">
-        Phones
-    </button>
-    <button class="category-pill" data-category="laptops">
-        Laptops
-    </button>
-    <button class="category-pill" data-category="audio">
-        Audio
-    </button>
-    <button class="category-pill" data-category="wearables">
-        Wearables
-    </button>
-    <button class="category-pill" data-category="gaming">
-        Gaming
-    </button>
-</section>
-
-<section class="products-grid" id="productsGrid">
-    {% for product in products %}
-    <div class="product-card"
-         data-name="{{ product.name|lower }}"
-         data-description="{{ (product.description or '')|lower }}"
-         data-category="{{ product.category|lower }}">
-        <div class="product-image">
-            <img src="{{ product.image }}" alt="{{ product.name }}">
+    <section class="shop-tools" aria-label="Find products">
+        <label class="shop-search" for="searchInput">
+            <span class="shop-search-icon" aria-hidden="true">⌕</span>
+            <input type="search" id="searchInput" placeholder="Search the collection..." autocomplete="off">
+            <button id="clearSearch" type="button" aria-label="Clear search" style="display:none">×</button>
+        </label>
+        <div class="shop-filter-label">EXPLORE BY CATEGORY</div>
+        <div class="category-section" aria-label="Product categories">
+            <button class="category-pill active" data-category="all" type="button" aria-pressed="true">Everything</button>
+            <button class="category-pill" data-category="phones" type="button" aria-pressed="false">Phones</button>
+            <button class="category-pill" data-category="laptops" type="button" aria-pressed="false">Laptops</button>
+            <button class="category-pill" data-category="audio" type="button" aria-pressed="false">Audio</button>
+            <button class="category-pill" data-category="wearables" type="button" aria-pressed="false">Wearables</button>
+            <button class="category-pill" data-category="gaming" type="button" aria-pressed="false">Gaming</button>
         </div>
+    </section>
 
-        <div class="product-info">
-            <h3>{{ product.name }}</h3>
-            <p class="price">{{ product.currency }} {{ "%.2f"|format(product.price) }}</p>
-            <p class="product-type">{{ "Affiliate · " ~ (product.merchant_name or "Retailer") if product.sale_type == "affiliate" else "Sold by Vellora" }}</p>
-            <p class="description">{{ product.description or "Crafted with premium materials." }}</p>
+    <div class="collection-heading">
+        <div><p class="shop-kicker">CURATED FOR YOU</p><h2>The collection</h2></div>
+        <span class="collection-note">A little something for every day.</span>
+    </div>
 
-            <a href="{{ url_for('product_detail', product_id=product.id) }}" class="buy-btn">
-               View Details →
+    <section class="products-grid" id="productsGrid" aria-label="Products">
+        {% for product in products %}
+        <article class="product-card" data-name="{{ product.name|lower }}" data-description="{{ (product.description or '')|lower }}" data-category="{{ product.category|lower }}">
+            <a class="product-image" href="{{ url_for('product_detail', product_id=product.id) }}" aria-label="View {{ product.name }}">
+                {% if product.image %}<img src="{{ product.image }}" alt="{{ product.name }}" loading="lazy">{% else %}<div class="product-image-placeholder"><span>V</span><small>VELLORA</small></div>{% endif %}
+                <span class="product-image-label">DISCOVER</span>
             </a>
-        </div>
-    </div>
-    {% endfor %}
+            <div class="product-info">
+                <div class="product-card-topline"><span class="product-type">{{ "Partner pick" if product.sale_type == "affiliate" else "Vellora selection" }}</span><span class="product-category-label">{{ product.category|replace('_',' ')|title }}</span></div>
+                <h3>{{ product.name }}</h3>
+                <p class="price">{{ product.currency }} {{ "%.2f"|format(product.price) }}</p>
+                <p class="description">{{ product.description or "A thoughtful pick for your everyday." }}</p>
+                <a href="{{ url_for('product_detail', product_id=product.id) }}" class="buy-btn">Explore item <span aria-hidden="true">↗</span></a>
+            </div>
+        </article>
+        {% else %}
+        <div class="shop-empty-state"><span class="empty-mark">✳</span><h3>Your next favourite is on its way.</h3><p>We're curating the collection. Please check back soon.</p></div>
+        {% endfor %}
+    </section>
+    <div id="noProductsFound" class="shop-empty-state" style="display:none"><span class="empty-mark">⌕</span><h3>No matches just yet.</h3><p>Try another search or choose a different category.</p></div>
+    <footer class="shop-bottom-note"><span>✳</span> Good things, thoughtfully selected.</footer>
 </section>
-
-<!-- No Results Notice -->
-<div id="noProductsFound" style="display: none; text-align: center; padding: 60px 20px;">
-    <h3 style="font-size: 26px; margin-bottom: 10px;">No Matching Products Found</h3>
-    <p style="color: #b7c4cf; font-size: 16px;">Try adjusting your search terms or clearing the category filter.</p>
-</div>
-
 {% endblock %}
