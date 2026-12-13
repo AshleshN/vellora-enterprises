@@ -37,6 +37,35 @@
         </div>
     </div>
 
+
+    <div class="admin-card">
+        <h2>📬 Recent orders</h2>
+        {% if orders %}
+        <table>
+            <thead><tr><th>Order</th><th>Customer</th><th>Payment</th><th>Total</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody>
+            {% for order in orders %}
+            <tr>
+                <td>#{{ order.id }}<br><small>{{ order.created_at.strftime("%d %b %Y") }}</small></td>
+                <td>{{ order.buyer_name }}<br><small>{{ order.phone }}</small></td>
+                <td>{{ order.payment_method|upper }}</td>
+                <td>{{ order.currency }} {{ "%.2f"|format(order.total_amount) }}</td>
+                <td>{{ order.status|replace("_", " ")|title }}</td>
+                <td>
+                    {% if order.payment_method == "cod" and order.status == "cod_pending" %}
+                    <form method="POST" action="{{ url_for('admin_update_order', order_id=order.id, action='delivered') }}" class="inline-form">{{ csrf_token() }}<button type="submit">Mark delivered</button></form>
+                    <form method="POST" action="{{ url_for('admin_update_order', order_id=order.id, action='cancel') }}" class="inline-form" onsubmit="return confirm('Cancel this order and return reserved stock?');">{{ csrf_token() }}<button type="submit">Cancel order</button></form>
+                    {% else %}—{% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p>No orders have been placed yet.</p>
+        {% endif %}
+    </div>
+
     <!-- Users Table -->
     <div class="admin-card">
         <h2>👥 Registered Users</h2>
