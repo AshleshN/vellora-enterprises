@@ -331,7 +331,7 @@ def affiliate_redirect(product_id):
     product = Product.query.filter_by(id=product_id, is_active=True, sale_type="affiliate").first_or_404()
     target = (product.affiliate_link or "").strip()
     parsed = urlparse(target)
-    if parsed.scheme not in {"https", "http"} or not parsed.netloc:
+    if parsed.scheme != "https" or not parsed.netloc:
         flash("This retailer link is not available right now.", "error")
         return redirect(url_for("product_detail", product_id=product.id))
     db.session.add(AffiliateClick(product_id=product.id,
@@ -563,7 +563,15 @@ def add_product():
             flash("Enter a product name and a price greater than zero.", "error")
             return redirect(url_for("add_product"))
         if sale_type == "affiliate" and (not parsed_link or parsed_link.scheme not in {"https", "http"} or not parsed_link.netloc):
-            flash("Affiliate products need a valid retailer URL.", "error")
+            flash("Affiliate products need a valid HTTPS retailer URL.", "error")
+            return redirect(url_for("add_product"))
+        sku = request.form.get("sku", "").strip() or None
+        if sku and Product.query.filter_by(sku=sku).first():
+            flash("That SKU is already in use.", "error")
+            return redirect(url_for("add_product"))
+        stock_text = request.form.get("stock_quantity", "").strip()
+        if stock_text and not stock_text.isdigit():
+            flash("Stock quantity must be zero or greater.", "error")
             return redirect(url_for("add_product"))
         new_product = Product(
             name=name,
@@ -573,10 +581,10 @@ def add_product():
             description=request.form.get("description", "").strip(),
             sale_type=sale_type,
             currency=currency,
-            sku=request.form.get("sku", "").strip() or None,
+            sku=sku,
             category=category[:80],
             merchant_name=request.form.get("merchant_name", "").strip() or None,
-            stock_quantity=(int(request.form.get("stock_quantity")) if sale_type == "direct" and request.form.get("stock_quantity", "").strip().isdigit() else None)
+            stock_quantity=(int(stock_text) if sale_type == "direct" and stock_text else None)
         )
         db.session.add(new_product)
         db.session.commit()
