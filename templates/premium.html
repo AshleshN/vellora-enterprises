@@ -5,7 +5,7 @@
     {% if locked %}
         <h2>Premium Members Only</h2>
         <p>This feature is exclusive.</p>
-        <a href="/upgrade"><button>Upgrade Now</button></a>
+        <form method="POST" action="{{ url_for('upgrade') }}">{{ csrf_token() }}<button type="submit">Upgrade Now</button></form>
     {% else %}
         <h2>Welcome to Premium. </h2>
         <p>Premium is empty</p><p> Please try later.</p>
