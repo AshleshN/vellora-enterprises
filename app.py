@@ -60,7 +60,7 @@ class Product(db.Model):
     affiliate_link = db.Column(db.String(500))
     description = db.Column(db.Text)
     sale_type = db.Column(db.String(20), nullable=False, default="direct", server_default="direct")
-    currency = db.Column(db.String(3), nullable=False, default="INR", server_default="INR")
+    currency = db.Column(db.String(3), nullable=False, default="USD", server_default="USD")
     sku = db.Column(db.String(80), unique=True)
     category = db.Column(db.String(80), nullable=False, default="general", server_default="general")
     merchant_name = db.Column(db.String(120))
@@ -244,6 +244,14 @@ def add_to_cart(product_id):
         flash("Affiliate products are purchased on the retailer's website.", "info")
         return redirect(url_for("product_detail", product_id=product.id))
     cart_dict = get_cart()
+    for existing_id in cart_dict:
+        existing = db.session.get(Product, int(existing_id))
+        if existing and existing.currency != product.currency:
+            flash("Your cart can contain products in one currency at a time.", "error")
+            return redirect(url_for("cart"))
+    if product.stock_quantity is not None and cart_dict.get(str(product_id), 0) >= product.stock_quantity:
+        flash("The available stock limit has been reached.", "error")
+        return redirect(url_for("product_detail", product_id=product.id))
     pid = str(product_id)
     cart_dict[pid] = min(int(cart_dict.get(pid, 0)) + 1, 99)
     session["cart"] = cart_dict
@@ -258,8 +266,12 @@ def increase_cart(product_id):
     cart_dict = get_cart()
     pid = str(product_id)
     if pid in cart_dict:
-        cart_dict[pid] = min(int(cart_dict[pid]) + 1, 99)
-        session.modified = True
+        product = db.session.get(Product, product_id)
+        if product.stock_quantity is not None and cart_dict[pid] >= product.stock_quantity:
+            flash("The available stock limit has been reached.", "error")
+        else:
+            cart_dict[pid] = min(int(cart_dict[pid]) + 1, 99)
+            session.modified = True
     return redirect(url_for("cart"))
 
 @app.route("/decrease-cart/<int:product_id>", methods=["POST"])
