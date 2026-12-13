@@ -37,24 +37,15 @@
 
                     <div class="cart-actions">
 
-                        <a href="/decrease-cart/{{ item.product.id }}" class="qty-btn">
-                            −
-                        </a>
+                        <form method="POST" action="{{ url_for('decrease_cart', product_id=item.product.id) }}" class="inline-form">{{ csrf_token() }}<button type="submit" class="qty-btn">−</button></form>
 
                         <span class="qty-number">
                             {{ item.quantity }}
                         </span>
 
-                        <a href="/increase-cart/{{ item.product.id }}" class="qty-btn">
-                            +
-                        </a>
+                        <form method="POST" action="{{ url_for('increase_cart', product_id=item.product.id) }}" class="inline-form">{{ csrf_token() }}<button type="submit" class="qty-btn">+</button></form>
 
-                        <a href="/remove-from-cart/{{ item.product.id }}"
-                        class="remove-btn">
-
-                            Remove
-
-                        </a>
+                        <form method="POST" action="{{ url_for('remove_from_cart', product_id=item.product.id) }}" class="inline-form">{{ csrf_token() }}<button type="submit" class="remove-btn">Remove</button></form>
 
                     </div>
 
@@ -85,6 +76,7 @@
             </a>
 
             <form action="{{ url_for('create_checkout_session') }}" method="POST">
+                {{ csrf_token() }}
                 <button type="submit" class="checkout-btn btn-premium" style="width: 100%;">
                     Pay with Card (Stripe) →
                 </button>
