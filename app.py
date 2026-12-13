@@ -1,10 +1,17 @@
 import os
 import stripe
+import smtplib
+import secrets
+import hashlib
+import hmac
+from datetime import datetime, timedelta
+from email.message import EmailMessage
 from functools import wraps
 from flask import Flask, render_template, redirect, url_for, request, flash, session, jsonify
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager, UserMixin, login_user, login_required, logout_user, current_user
 from werkzeug.security import generate_password_hash, check_password_hash
+from flask_wtf.csrf import CSRFProtect
 from config import Config
 
 app = Flask(__name__)
@@ -15,6 +22,7 @@ if app.config["STRIPE_SECRET_KEY"]:
 db = SQLAlchemy(app)
 login_manager = LoginManager(app)
 login_manager.login_view = "login"
+csrf = CSRFProtect(app)
 
 # =======================
 # DATABASE MODELS
@@ -29,6 +37,17 @@ class User(UserMixin, db.Model):
     theme = db.Column(db.String(20), default="dark")
     is_premium = db.Column(db.Boolean, default=False)
     is_admin = db.Column(db.Boolean, default=False)
+
+
+class EmailVerification(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id", ondelete="CASCADE"), unique=True, nullable=False)
+    code_hash = db.Column(db.String(64), nullable=False)
+    expires_at = db.Column(db.DateTime, nullable=False)
+    sent_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    attempts = db.Column(db.Integer, nullable=False, default=0)
+    resend_count = db.Column(db.Integer, nullable=False, default=0)
+    verified_at = db.Column(db.DateTime)
 
 class Product(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -61,6 +80,83 @@ def get_cart():
         cart = {}
         session["cart"] = cart
     return cart
+
+
+def send_verification_email(recipient, code):
+    server = app.config.get("MAIL_SERVER")
+    username = app.config.get("MAIL_USERNAME")
+    password = app.config.get("MAIL_PASSWORD")
+    sender = app.config.get("MAIL_DEFAULT_SENDER") or username
+    if not all([server, username, password, sender]):
+        raise RuntimeError("Email delivery is not configured yet.")
+
+    message = EmailMessage()
+    message["Subject"] = "Your Vellora verification code"
+    message["From"] = sender
+    message["To"] = recipient
+    message.set_content(
+        f"Your Vellora verification code is {code}. "
+        "It expires in 10 minutes. If you did not request this, ignore this email."
+    )
+    timeout = 15
+    if app.config.get("MAIL_USE_SSL"):
+        with smtplib.SMTP_SSL(server, app.config.get("MAIL_PORT", 465), timeout=timeout) as smtp:
+            smtp.login(username, password)
+            smtp.send_message(message)
+    else:
+        with smtplib.SMTP(server, app.config.get("MAIL_PORT", 587), timeout=timeout) as smtp:
+            smtp.ehlo()
+            if app.config.get("MAIL_USE_TLS", True):
+                smtp.starttls()
+                smtp.ehlo()
+            smtp.login(username, password)
+            smtp.send_message(message)
+
+
+def verification_digest(code):
+    return hmac.new(
+        app.config["SECRET_KEY"].encode("utf-8"),
+        code.encode("utf-8"),
+        hashlib.sha256
+    ).hexdigest()
+
+
+def user_email_is_verified(user):
+    record = EmailVerification.query.filter_by(user_id=user.id).first()
+    # Accounts created before verification was introduced remain usable.
+    return record is None or record.verified_at is not None
+
+
+def issue_verification_code(user, is_resend=False):
+    now = datetime.utcnow()
+    record = EmailVerification.query.filter_by(user_id=user.id).first()
+    if record and record.verified_at:
+        return "verified"
+    if record and (now - record.sent_at).total_seconds() < 60:
+        return "cooldown"
+    if record and record.sent_at > now - timedelta(hours=24) and record.resend_count >= 5:
+        return "limit"
+
+    code = f"{secrets.randbelow(1_000_000):06d}"
+    if record is None:
+        record = EmailVerification(user_id=user.id, code_hash=verification_digest(code),
+                                   expires_at=now + timedelta(minutes=app.config["EMAIL_VERIFICATION_TTL_MINUTES"]),
+                                   sent_at=now, attempts=0, resend_count=0)
+        db.session.add(record)
+    else:
+        record.code_hash = verification_digest(code)
+        record.expires_at = now + timedelta(minutes=app.config["EMAIL_VERIFICATION_TTL_MINUTES"])
+        record.sent_at = now
+        record.attempts = 0
+        record.resend_count = record.resend_count + 1 if is_resend else record.resend_count
+    db.session.commit()
+    try:
+        send_verification_email(user.email, code)
+    except Exception:
+        app.logger.exception("Verification email delivery failed")
+        return "delivery_error"
+    return "sent"
+
 
 # =======================
 # ROUTES
@@ -229,57 +325,128 @@ def payment_cancel():
 def signup():
     if current_user.is_authenticated:
         return redirect(url_for("home"))
-
     if request.method == "POST":
         name = request.form.get("name", "").strip()
         email = request.form.get("email", "").strip().lower()
-        password = request.form.get("password")
-
-        if User.query.filter_by(email=email).first():
-            flash("Email already registered", "error")
+        password = request.form.get("password") or ""
+        if len(name) < 2 or len(name) > 120 or "@" not in email or len(email) > 120:
+            flash("Enter a valid name and email address.", "error")
             return redirect(url_for("signup"))
+        if len(password) < 10:
+            flash("Use a password with at least 10 characters.", "error")
+            return redirect(url_for("signup"))
+        existing = User.query.filter_by(email=email).first()
+        if existing:
+            if user_email_is_verified(existing):
+                flash("That email is already registered. Please log in.", "error")
+                return redirect(url_for("login"))
+            session["pending_verification_email"] = existing.email
+            result = issue_verification_code(existing, is_resend=True)
+            if result == "sent":
+                flash("A new verification code has been sent.", "success")
+            elif result == "cooldown":
+                flash("Please wait one minute before requesting another code.", "error")
+            elif result == "limit":
+                flash("The resend limit has been reached. Try again later.", "error")
+            else:
+                flash("Email delivery is not configured. Please try again later.", "error")
+            return redirect(url_for("verify_email"))
 
-        # First registered user is set as Admin automatically
-        is_first_user = (User.query.count() == 0)
-
-        new_user = User(
-            name=name,
-            email=email,
-            password=generate_password_hash(password),
-            is_admin=is_first_user
-        )
-
-        db.session.add(new_user)
+        bootstrap_email = (app.config.get("INITIAL_ADMIN_EMAIL") or "").strip().lower()
+        user = User(name=name, email=email, password=generate_password_hash(password),
+                    is_admin=(email == bootstrap_email and bool(bootstrap_email)))
+        db.session.add(user)
         db.session.commit()
-        login_user(new_user)
-        flash(f"Welcome to Vellora, {new_user.name}!", "success")
-        return redirect(url_for("home"))
-
+        result = issue_verification_code(user)
+        if result != "sent":
+            db.session.delete(user)
+            db.session.commit()
+            flash("We could not send a verification email right now. Please try again later.", "error")
+            return redirect(url_for("signup"))
+        session["pending_verification_email"] = user.email
+        flash("Check your inbox for your six-digit verification code.", "success")
+        return redirect(url_for("verify_email"))
     return render_template("signup.html")
+
+
+@app.route("/verify-email", methods=["GET", "POST"])
+def verify_email():
+    email = session.get("pending_verification_email")
+    if not email:
+        flash("Start by creating an account or requesting a new code.", "info")
+        return redirect(url_for("signup"))
+    user = User.query.filter_by(email=email).first()
+    if not user:
+        session.pop("pending_verification_email", None)
+        return redirect(url_for("signup"))
+    record = EmailVerification.query.filter_by(user_id=user.id).first()
+    if record and record.verified_at:
+        session.pop("pending_verification_email", None)
+        return redirect(url_for("login"))
+    if request.method == "POST":
+        code = request.form.get("code", "").strip()
+        if not record or datetime.utcnow() > record.expires_at:
+            flash("That code has expired. Request a new one.", "error")
+        elif record.attempts >= 5:
+            flash("Too many incorrect attempts. Request a new code later.", "error")
+        else:
+            record.attempts += 1
+            if hmac.compare_digest(record.code_hash, verification_digest(code)):
+                record.verified_at = datetime.utcnow()
+                db.session.commit()
+                session.pop("pending_verification_email", None)
+                flash("Email verified. You can now log in.", "success")
+                return redirect(url_for("login"))
+            db.session.commit()
+            flash("That code is incorrect. Please try again.", "error")
+    return render_template("verify_email.html", email=email)
+
+
+@app.route("/resend-verification", methods=["POST"])
+def resend_verification():
+    email = session.get("pending_verification_email")
+    user = User.query.filter_by(email=email).first() if email else None
+    if not user:
+        return redirect(url_for("signup"))
+    result = issue_verification_code(user, is_resend=True)
+    messages = {
+        "sent": ("A fresh verification code has been sent.", "success"),
+        "cooldown": ("Please wait one minute before requesting another code.", "error"),
+        "limit": ("The daily resend limit has been reached. Try again later.", "error"),
+        "verified": ("This email is already verified. Please log in.", "info"),
+        "delivery_error": ("Email delivery is temporarily unavailable.", "error"),
+    }
+    message, category = messages[result]
+    flash(message, category)
+    return redirect(url_for("verify_email"))
+
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
     if current_user.is_authenticated:
         return redirect(url_for("home"))
-
     if request.method == "POST":
         email = request.form.get("email", "").strip().lower()
-        password = request.form.get("password")
+        password = request.form.get("password") or ""
         user = User.query.filter_by(email=email).first()
-
         if user and check_password_hash(user.password, password):
+            if not user_email_is_verified(user):
+                session["pending_verification_email"] = user.email
+                flash("Please verify your email before logging in.", "error")
+                return redirect(url_for("verify_email"))
             login_user(user)
             return redirect(url_for("home"))
         flash("Invalid email or password", "error")
-
     return render_template("login.html")
 
-@app.route("/logout")
+
+@app.route("/logout", methods=["POST"])
 @login_required
 def logout():
     logout_user()
     session.pop("cart", None)
     return redirect(url_for("home"))
+
 
 @app.route("/settings", methods=["GET", "POST"])
 @login_required
@@ -287,7 +454,7 @@ def settings():
     if request.method == "POST":
         current_user.name = request.form.get("name", current_user.name).strip()
         current_user.contact = request.form.get("contact", "").strip()
-        current_user.theme = request.form.get("theme", "dark")
+        current_user.theme = request.form.get("theme", "dark") if request.form.get("theme") in {"dark", "light"} else current_user.theme
         db.session.commit()
         flash("Settings saved successfully", "success")
         return redirect(url_for("settings"))
@@ -376,9 +543,6 @@ def delete_user(user_id):
         db.session.commit()
         flash("User deleted", "info")
     return redirect(url_for("admin_dashboard"))
-
-with app.app_context():
-    db.create_all()
 
 if __name__ == "__main__":
     app.run(debug=app.config["DEBUG"])
