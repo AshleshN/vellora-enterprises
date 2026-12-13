@@ -97,6 +97,37 @@ class CheckoutFlowTests(unittest.TestCase):
             self.assertEqual(order.status, "pending")
             self.assertEqual(CartItem.query.filter_by(user_id=self.user_id).count(), 1)
 
+    def test_cod_order_adds_fourteen_rupees_and_does_not_require_stripe(self):
+        app.config.update(STRIPE_SECRET_KEY=None, STRIPE_WEBHOOK_SECRET=None)
+        response = self.client.post("/create-checkout-session", data=self.delivery_form(payment_method="cod"))
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/order-confirmation/", response.headers["Location"])
+        with app.app_context():
+            order = Order.query.filter_by(user_id=self.user_id).one()
+            product = db.session.get(Product, self.product_id)
+            self.assertEqual(order.payment_method, "cod")
+            self.assertEqual(order.status, "cod_pending")
+            self.assertEqual(order.cod_fee, 14.0)
+            self.assertEqual(order.total_amount, 265.0)
+            self.assertEqual(product.stock_quantity, 6)
+            self.assertEqual(CartItem.query.filter_by(user_id=self.user_id).count(), 0)
+        confirmation = self.client.get(response.headers["Location"])
+        self.assertEqual(confirmation.status_code, 200)
+        self.assertIn(b"Cash on Delivery order", confirmation.data)
+        self.assertIn(b"265.00", confirmation.data)
+
+    def test_cod_is_rejected_for_non_inr_orders(self):
+        with app.app_context():
+            product = db.session.get(Product, self.product_id)
+            product.currency = "USD"
+            db.session.commit()
+        response = self.client.post("/create-checkout-session", data=self.delivery_form(payment_method="cod"))
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(response.headers["Location"].endswith("/checkout"))
+        with app.app_context():
+            self.assertEqual(Order.query.filter_by(user_id=self.user_id).count(), 0)
+            self.assertEqual(CartItem.query.filter_by(user_id=self.user_id).count(), 1)
+
     def test_non_inr_order_cannot_select_upi(self):
         with app.app_context():
             product = db.session.get(Product, self.product_id)
