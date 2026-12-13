@@ -1,17 +1,16 @@
 import os
 import stripe
 from functools import wraps
-from flask import Flask, render_template, redirect, url_for, request, flash, session
+from flask import Flask, render_template, redirect, url_for, request, flash, session, jsonify
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager, UserMixin, login_user, login_required, logout_user, current_user
 from werkzeug.security import generate_password_hash, check_password_hash
 from config import Config
-from flask import request, redirect, url_for, flash, session, render_template
-from flask_login import login_required, current_user
 
 app = Flask(__name__)
 app.config.from_object(Config)
-stripe.api_key = app.config["STRIPE_SECRET_KEY"]
+if app.config["STRIPE_SECRET_KEY"]:
+    stripe.api_key = app.config["STRIPE_SECRET_KEY"]
 
 db = SQLAlchemy(app)
 login_manager = LoginManager(app)
@@ -66,6 +65,10 @@ def get_cart():
 # =======================
 # ROUTES
 # =======================
+
+@app.route("/health")
+def health():
+    return jsonify({"status": "ok", "service": "vellora"})
 
 @app.route("/")
 def home():
@@ -378,4 +381,4 @@ with app.app_context():
     db.create_all()
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(debug=app.config["DEBUG"])
