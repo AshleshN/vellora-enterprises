@@ -48,11 +48,14 @@ The currency selector currently uses static indicative exchange rates for displa
 ## Current implementation notes
 
 - New signup and email verification are implemented.
+- Customers can view their recent orders in an account order-history page.
+- Admins can mark pending COD orders delivered or cancel them; cancellation returns reserved finite stock once.
+- Checkout submissions use a per-form idempotency token, and Stripe session creation uses a matching idempotency key to reduce duplicate orders on retries.
 - Existing accounts without a verification record remain recognized as legacy verified accounts.
 - CSRF protection is enabled for POST forms.
 - Admin and cart mutations use POST rather than GET.
 - Premium activation remains disabled until its own verified payment flow is built.
 - Checkout requires `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`; configure a Stripe webhook endpoint at `/payment-webhook` for `checkout.session.completed` before enabling live payments.
-- UPI and COD are offered only for INR orders. COD orders are saved as awaiting collection and reserve finite stock when placed. COD adds ₹14 to the order total. Stripe must have UPI enabled and be eligible for the merchant account. Use Stripe test mode and webhook testing before any live transaction.
+- UPI and COD are offered only for INR orders. COD orders are saved as awaiting collection and reserve finite stock when placed. COD adds ₹14 to the order total. Admins must mark the COD order delivered or cancel it; cancellation restores reserved stock. Stripe must have UPI enabled and be eligible for the merchant account. Use Stripe test mode and webhook testing before any live transaction.
 - Checkout captures delivery details and saves them with the order. Card and UPI credentials are collected only by the payment provider.
 - Never commit SMTP, Stripe, database, or application secrets.
