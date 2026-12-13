@@ -2,9 +2,15 @@
 {% block content %}
 <section class="checkout-page">
  <div class="checkout-summary">
+  {% if is_cod %}
+  <h1>Order placed successfully</h1>
+  <p>Your Cash on Delivery order #{{ order.id }} has been placed.</p>
+  <p>Pay <strong>{{ order.currency }} {{ "%.2f"|format(order.total_amount) }}</strong> when the order arrives. This includes the ₹14 COD handling fee.</p>
+  {% else %}
   <h1>Thank you — payment confirmed</h1>
   <p>Order #{{ order.id }} has been confirmed by the payment provider.</p>
   <p>We have saved your delivery details and order items.</p>
+  {% endif %}
   <a href="{{ url_for('shopping') }}">Continue shopping</a>
  </div>
 </section>
