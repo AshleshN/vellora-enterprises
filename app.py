@@ -101,6 +101,7 @@ class Order(db.Model):
     postal_code = db.Column(db.String(20), nullable=False, default="")
     country = db.Column(db.String(2), nullable=False, default="IN")
     payment_method = db.Column(db.String(20), nullable=False, default="card")
+    cod_fee = db.Column(db.Float, nullable=False, default=0.0)
     created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
     items = db.relationship("OrderItem", backref="order", cascade="all, delete-orphan")
@@ -415,15 +416,13 @@ def checkout():
     if not products:
         flash("Your cart is empty.", "info")
         return redirect(url_for("cart"))
-    return render_template("checkout.html", items=products, total=round(total, 2), currency=currency)
+    cod_fee = 14.0 if currency == "INR" else 0.0
+    return render_template("checkout.html", items=products, total=round(total, 2), currency=currency, cod_fee=cod_fee)
 
 
 @app.route("/create-checkout-session", methods=["POST"])
 @login_required
 def create_checkout_session():
-    if not app.config.get("STRIPE_SECRET_KEY") or not app.config.get("STRIPE_WEBHOOK_SECRET"):
-        flash("Online payment is not configured yet. Your cart is saved.", "error")
-        return redirect(url_for("checkout"))
     cart_dict = get_cart()
     name = request.form.get("name", "").strip()
     phone = request.form.get("phone", "").strip()
@@ -440,13 +439,13 @@ def create_checkout_session():
     if len(phone) < 10 or len(phone) > 16 or len(postal) > 20 or len(country) != 2:
         flash("Check your phone number, postal code and country.", "error")
         return redirect(url_for("checkout"))
-    if payment_method not in {"card", "upi"}:
+    if payment_method not in {"card", "upi", "cod"}:
         flash("Choose a supported payment option.", "error")
         return redirect(url_for("checkout"))
 
     products = []
     currency = None
-    total_minor = 0
+    subtotal_minor = 0
     for product_id, quantity in cart_dict.items():
         product = db.session.get(Product, int(product_id))
         if not product or not product.is_active or product.sale_type != "direct":
@@ -461,21 +460,27 @@ def create_checkout_session():
             return redirect(url_for("cart"))
         currency = product.currency
         unit_minor = int(round(float(product.price) * 100))
-        total_minor += unit_minor * quantity
+        if unit_minor <= 0:
+            flash("One of the product prices is invalid. Please contact support.", "error")
+            return redirect(url_for("cart"))
+        subtotal_minor += unit_minor * quantity
         products.append((product, quantity, unit_minor))
-    if not products or total_minor <= 0:
+    if not products or subtotal_minor <= 0:
         flash("Your cart is empty or its total is invalid.", "error")
         return redirect(url_for("cart"))
-    if payment_method == "upi" and currency != "INR":
-        flash("UPI is available only when the order is priced in INR. Choose card or change the cart currency.", "error")
+
+    if payment_method in {"upi", "cod"} and currency != "INR":
+        flash("UPI and Cash on Delivery are available only for INR orders.", "error")
         return redirect(url_for("checkout"))
+    cod_fee_minor = 1400 if payment_method == "cod" else 0
+    total_minor = subtotal_minor + cod_fee_minor
 
     order = Order(
-        user_id=current_user.id, status="pending", currency=currency,
-        total_amount=total_minor / 100, buyer_name=name, phone=phone,
+        user_id=current_user.id, status="cod_pending" if payment_method == "cod" else "pending",
+        currency=currency, total_amount=total_minor / 100, buyer_name=name, phone=phone,
         address_line1=address1, address_line2=address2 or None,
         city=city, state=state, postal_code=postal, country=country,
-        payment_method=payment_method
+        payment_method=payment_method, cod_fee=cod_fee_minor / 100
     )
     for product, quantity, _ in products:
         order.items.append(OrderItem(
@@ -483,7 +488,26 @@ def create_checkout_session():
             unit_price=product.price, quantity=quantity, currency=currency
         ))
     db.session.add(order)
-    db.session.commit()
+    db.session.flush()
+
+    if payment_method == "cod":
+        # Reserve finite stock when the COD order is accepted to avoid overselling.
+        for product, quantity, _ in products:
+            if product.stock_quantity is not None:
+                if product.stock_quantity < quantity:
+                    db.session.rollback()
+                    flash("Stock changed while placing your order. Please review your cart.", "error")
+                    return redirect(url_for("cart"))
+                product.stock_quantity -= quantity
+        CartItem.query.filter_by(user_id=current_user.id).delete(synchronize_session=False)
+        db.session.commit()
+        return redirect(url_for("order_confirmation", order_id=order.id))
+
+    if not app.config.get("STRIPE_SECRET_KEY") or not app.config.get("STRIPE_WEBHOOK_SECRET"):
+        db.session.rollback()
+        flash("Online payment is not configured yet. Your cart is saved.", "error")
+        return redirect(url_for("checkout"))
+
     try:
         methods = ["upi"] if payment_method == "upi" else ["card"]
         checkout_session = stripe.checkout.Session.create(
@@ -507,13 +531,18 @@ def create_checkout_session():
         return redirect(checkout_session.url, code=303)
     except Exception:
         db.session.rollback()
-        pending_order = db.session.get(Order, order.id)
-        if pending_order:
-            db.session.delete(pending_order)
-            db.session.commit()
         app.logger.exception("Unable to create Stripe checkout session")
         flash("Payment setup failed. Your cart has been kept; please try again later.", "error")
         return redirect(url_for("checkout"))
+
+
+@app.route("/order-confirmation/<int:order_id>")
+@login_required
+def order_confirmation(order_id):
+    order = Order.query.filter_by(id=order_id, user_id=current_user.id).first_or_404()
+    if order.payment_method != "cod" or order.status != "cod_pending":
+        return redirect(url_for("cart"))
+    return render_template("payment_success.html", order=order, is_cod=True)
 
 
 @app.route("/payment-webhook", methods=["POST"])
