@@ -29,7 +29,8 @@
             <h2 class="payment-heading">Payment option</h2>
             <label class="payment-choice"><input type="radio" name="payment_method" value="upi" {% if currency != "INR" %}disabled{% endif %} {% if currency == "INR" %}checked{% endif %}><span><strong>UPI</strong><small>Pay using a UPI app. Available for INR orders.</small></span></label>
             <label class="payment-choice"><input type="radio" name="payment_method" value="card" {% if currency != "INR" %}checked{% endif %}><span><strong>Credit / debit card</strong><small>Secure payment hosted by Stripe.</small></span></label>
-            <p class="checkout-secure-note">Your payment details are entered on the secure payment provider page. Vellora does not store card or UPI credentials.</p>
+            <label class="payment-choice"><input type="radio" name="payment_method" value="cod" {% if currency != "INR" %}disabled{% endif %}><span><strong>Cash on Delivery</strong><small>Pay when your order arrives. Includes a ₹14 COD handling fee.</small></span></label>
+            <p class="checkout-secure-note" id="payment-note">Your payment details are entered on the secure payment provider page. Vellora does not store card or UPI credentials.</p>
             <button class="checkout-submit btn-premium" type="submit">Continue to payment</button>
         </form>
         <aside class="checkout-summary">
@@ -37,10 +38,33 @@
             {% for product, quantity in items %}
             <div class="checkout-summary-item"><span>{{ product.name }} × {{ quantity }}</span><strong>{{ currency }} {{ "%.2f"|format(product.price * quantity) }}</strong></div>
             {% endfor %}
-            <div class="checkout-total"><span>Total to pay</span><strong>{{ currency }} {{ "%.2f"|format(total) }}</strong></div>
+            <div class="checkout-summary-item" id="cod-fee-row" hidden><span>COD handling fee</span><strong>{{ currency }} {{ "%.2f"|format(cod_fee) }}</strong></div>
+            <div class="checkout-total"><span>Total to pay</span><strong id="checkout-grand-total" data-subtotal="{{ '%.2f'|format(total) }}" data-cod-fee="{{ '%.2f'|format(cod_fee) }}">{{ currency }} {{ "%.2f"|format(total) }}</strong></div>
             <p>Final amount is calculated again from the product records on the server before payment. Currency display preferences do not change the amount charged.</p>
             <a href="{{ url_for('cart') }}">← Return to cart</a>
         </aside>
     </div>
 </section>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const total = document.getElementById("checkout-grand-total");
+    const feeRow = document.getElementById("cod-fee-row");
+    const note = document.getElementById("payment-note");
+    const radios = document.querySelectorAll('input[name="payment_method"]');
+    if (!total) return;
+    function refreshTotal() {
+        const selected = document.querySelector('input[name="payment_method"]:checked');
+        const isCod = selected && selected.value === "cod";
+        const subtotal = Number(total.dataset.subtotal || 0);
+        const fee = Number(total.dataset.codFee || 14);
+        total.textContent = "{{ currency }} " + (subtotal + (isCod ? fee : 0)).toFixed(2);
+        feeRow.hidden = !isCod;
+        note.textContent = isCod
+            ? "Pay the order total in cash when it is delivered. The ₹14 COD handling fee is included in the amount."
+            : "Your payment details are entered on the secure payment provider page. Vellora does not store card or UPI credentials.";
+    }
+    radios.forEach(function (radio) { radio.addEventListener("change", refreshTotal); });
+    refreshTotal();
+});
+</script>
 {% endblock %}
