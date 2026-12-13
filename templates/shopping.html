@@ -12,7 +12,7 @@
         <label class="shop-search" for="searchInput">
             <span class="shop-search-icon" aria-hidden="true">⌕</span>
             <input type="search" id="searchInput" placeholder="Search the collection..." autocomplete="off">
-            <button id="clearSearch" type="button" aria-label="Clear search" hidden>×</button>
+            <button id="clearSearch" type="button" aria-label="Clear search" style="display:none">×</button>
         </label>
         <div class="shop-filter-label">EXPLORE BY CATEGORY</div>
         <div class="category-section" aria-label="Product categories">
@@ -49,7 +49,7 @@
         <div class="shop-empty-state"><span class="empty-mark">✳</span><h3>Your next favourite is on its way.</h3><p>We're curating the collection. Please check back soon.</p></div>
         {% endfor %}
     </section>
-    <div id="noProductsFound" class="shop-empty-state" hidden><span class="empty-mark">⌕</span><h3>No matches just yet.</h3><p>Try another search or choose a different category.</p></div>
+    <div id="noProductsFound" class="shop-empty-state" style="display:none"><span class="empty-mark">⌕</span><h3>No matches just yet.</h3><p>Try another search or choose a different category.</p></div>
     <footer class="shop-bottom-note"><span>✳</span> Good things, thoughtfully selected.</footer>
 </section>
 {% endblock %}
