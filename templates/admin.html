@@ -1,143 +1,83 @@
 {% extends "base.html" %}
-
 {% block content %}
-<div class="admin-page">
-
-    <div class="admin-header">
+<section class="vellora-admin">
+    <header class="va-header">
         <div>
-            <h1>🛡 Admin Dashboard</h1>
-            <p>Manage Vellora users and inventory</p>
+            <span class="va-eyebrow">VELLORA / CONTROL CENTRE</span>
+            <h1>Good to see you, <em>Admin.</em></h1>
+            <p>A clear view of your store, customers and daily operations.</p>
         </div>
-        <a href="{{ url_for('add_product') }}" class="add-btn">
-            + Add Product
-        </a>
-    </div>
+        <a href="{{ url_for('add_product') }}" class="va-primary">＋ Add a product <span>→</span></a>
+    </header>
 
-    <!-- Statistics -->
-    <div class="stats-grid">
-        <div class="stat-card">
-            <h2>👥</h2>
-            <h1>{{ total_users }}</h1>
-            <p>Total Users</p>
-        </div>
-        <div class="stat-card">
-            <h2>⭐</h2>
-            <h1>{{ premium_users }}</h1>
-            <p>Premium Users</p>
-        </div>
-        <div class="stat-card">
-            <h2>🛡</h2>
-            <h1>{{ admin_users }}</h1>
-            <p>Admins</p>
-        </div>
-        <div class="stat-card">
-            <h2>📦</h2>
-            <h1>{{ total_products }}</h1>
-            <p>Products</p>
+    <div class="va-overview">
+        <div class="va-overview-title"><span>AT A GLANCE</span><span>STORE OVERVIEW</span></div>
+        <div class="va-stats">
+            <article class="va-stat"><div class="va-stat-top"><span>Registered customers</span><span class="va-stat-icon">◎</span></div><strong>{{ total_users }}</strong><small>All Vellora accounts</small></article>
+            <article class="va-stat"><div class="va-stat-top"><span>Premium members</span><span class="va-stat-icon">✳</span></div><strong>{{ premium_users }}</strong><small>Premium subscriptions</small></article>
+            <article class="va-stat"><div class="va-stat-top"><span>Administrators</span><span class="va-stat-icon">◇</span></div><strong>{{ admin_users }}</strong><small>Store management access</small></article>
+            <article class="va-stat"><div class="va-stat-top"><span>Product catalogue</span><span class="va-stat-icon">▧</span></div><strong>{{ total_products }}</strong><small>Published and listed products</small></article>
         </div>
     </div>
 
-
-    <div class="admin-card">
-        <h2>📬 Recent orders</h2>
+    <section class="va-section" id="orders">
+        <div class="va-section-heading"><div><span class="va-index">01 / FULFILMENT</span><h2>Recent orders</h2><p>Review customer purchases and update eligible COD orders.</p></div><span class="va-section-count">{{ orders|length }} <small>recent</small></span></div>
         {% if orders %}
-        <table>
-            <thead><tr><th>Order</th><th>Customer</th><th>Payment</th><th>Total</th><th>Status</th><th>Actions</th></tr></thead>
-            <tbody>
-            {% for order in orders %}
+        <div class="va-table-wrap"><table class="va-table">
+            <thead><tr><th>ORDER</th><th>CUSTOMER</th><th>PAYMENT</th><th>TOTAL</th><th>STATUS</th><th>MANAGE</th></tr></thead>
+            <tbody>{% for order in orders %}
             <tr>
-                <td>#{{ order.id }}<br><small>{{ order.created_at.strftime("%d %b %Y") }}</small></td>
-                <td>{{ order.buyer_name }}<br><small>{{ order.phone }}</small></td>
+                <td><strong>#{{ order.id }}</strong><small>{{ order.created_at.strftime("%d %b %Y") }}</small></td>
+                <td><strong>{{ order.buyer_name }}</strong><small>{{ order.phone }}</small></td>
                 <td>{{ order.payment_method|upper }}</td>
-                <td>{{ order.currency }} {{ "%.2f"|format(order.total_amount) }}</td>
-                <td>{{ order.status|replace("_", " ")|title }}</td>
-                <td>
+                <td class="va-money">{{ order.currency }} {{ "%.2f"|format(order.total_amount) }}</td>
+                <td><span class="va-status">{{ order.status|replace("_", " ")|title }}</span></td>
+                <td class="va-actions">
                     {% if order.payment_method == "cod" and order.status == "cod_pending" %}
-                    <form method="POST" action="{{ url_for('admin_update_order', order_id=order.id, action='delivered') }}" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">Mark delivered</button></form>
-                    <form method="POST" action="{{ url_for('admin_update_order', order_id=order.id, action='cancel') }}" class="inline-form" onsubmit="return confirm('Cancel this order and return reserved stock?');"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">Cancel order</button></form>
-                    {% else %}—{% endif %}
+                    <form method="POST" action="{{ url_for('admin_update_order', order_id=order.id, action='delivered') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="va-action" type="submit">Delivered</button></form>
+                    <form method="POST" action="{{ url_for('admin_update_order', order_id=order.id, action='cancel') }}" onsubmit="return confirm('Cancel this order and return reserved stock?');"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="va-action va-danger" type="submit">Cancel</button></form>
+                    {% else %}<span class="va-muted">No action</span>{% endif %}
                 </td>
-            </tr>
-            {% endfor %}
-            </tbody>
-        </table>
-        {% else %}
-        <p>No orders have been placed yet.</p>
-        {% endif %}
-    </div>
+            </tr>{% endfor %}</tbody>
+        </table></div>
+        {% else %}<div class="va-empty"><span>◇</span><strong>No orders just yet</strong><p>New customer orders will appear here.</p></div>{% endif %}
+    </section>
 
-    <!-- Users Table -->
-    <div class="admin-card">
-        <h2>👥 Registered Users</h2>
-        <table>
-            <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>Name</th>
-                    <th>Email</th>
-                    <th>Contact</th>
-                    <th>Premium</th>
-                    <th>Admin</th>
-                    <th>Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for user in users %}
-                <tr>
-                    <td>{{ user.id }}</td>
-                    <td>{{ user.name }}</td>
-                    <td>{{ user.email }}</td>
-                    <td>{{ user.contact or "-" }}</td>
-                    <td>{{ "⭐" if user.is_premium else "—" }}</td>
-                    <td>{{ "🛡" if user.is_admin else "—" }}</td>
-                    <td>
-                        <form method="POST" action="{{ url_for('make_premium', user_id=user.id) }}" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">{{ "Revoke Premium" if user.is_premium else "Make Premium" }}</button></form>
-                        |
-                        <form method="POST" action="{{ url_for('make_admin', user_id=user.id) }}" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">{{ "Revoke Admin" if user.is_admin else "Make Admin" }}</button></form>
-                        {% if user.id != current_user.id %}
-                        |
-                        <form method="POST" action="{{ url_for('delete_user', user_id=user.id) }}" class="inline-form" onsubmit="return confirm('Permanently delete this user?');"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" style="color: #ff8a8a;">Delete</button></form>
-                        {% endif %}
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
+    <section class="va-section" id="customers">
+        <div class="va-section-heading"><div><span class="va-index">02 / COMMUNITY</span><h2>Customers & access</h2><p>Manage account privileges and membership status.</p></div><span class="va-section-count">{{ users|length }} <small>accounts</small></span></div>
+        <div class="va-table-wrap"><table class="va-table">
+            <thead><tr><th>ACCOUNT</th><th>CONTACT</th><th>MEMBERSHIP</th><th>ACCESS</th><th>MANAGE</th></tr></thead>
+            <tbody>{% for user in users %}
+            <tr>
+                <td><strong>{{ user.name }}</strong><small>{{ user.email }}</small></td>
+                <td>{{ user.contact or "—" }}</td>
+                <td><span class="va-status {% if user.is_premium %}va-status-active{% endif %}">{{ "Premium" if user.is_premium else "Standard" }}</span></td>
+                <td><span class="va-status {% if user.is_admin %}va-status-admin{% endif %}">{{ "Admin" if user.is_admin else "Customer" }}</span></td>
+                <td class="va-actions">
+                    <form method="POST" action="{{ url_for('make_premium', user_id=user.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="va-action" type="submit">{{ "Revoke Premium" if user.is_premium else "Make Premium" }}</button></form>
+                    <form method="POST" action="{{ url_for('make_admin', user_id=user.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="va-action" type="submit">{{ "Revoke Admin" if user.is_admin else "Make Admin" }}</button></form>
+                    {% if user.id != current_user.id %}<form method="POST" action="{{ url_for('delete_user', user_id=user.id) }}" onsubmit="return confirm('Permanently delete this user?');"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="va-action va-danger" type="submit">Delete</button></form>{% endif %}
+                </td>
+            </tr>{% endfor %}</tbody>
+        </table></div>
+    </section>
 
-    <!-- Products Table -->
-    <div class="admin-card">
-        <h2>📦 Products</h2>
-        <table>
-            <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>Name</th>
-                    <th>Price</th>
-                    <th>Sales type</th>
-                    <th>Category</th>
-                    <th>Active</th>
-                    <th>Action</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for product in products %}
-                <tr>
-                    <td>{{ product.id }}</td>
-                    <td>{{ product.name }}</td>
-                    <td>{{ product.currency }} {{ "%.2f"|format(product.price) }}</td>
-                    <td>{{ product.sale_type }}</td>
-                    <td>{{ product.category }}</td>
-                    <td>{{ "Yes" if product.is_active else "No" }}</td>
-                    <td>
-                        <form method="POST" action="{{ url_for('delete_product', product_id=product.id) }}" class="inline-form" onsubmit="return confirm('Delete this product?');"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" style="color: #ff8a8a;">Delete</button></form>
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
-
-</div>
-
+    <section class="va-section" id="catalogue">
+        <div class="va-section-heading"><div><span class="va-index">03 / COLLECTION</span><h2>Product catalogue</h2><p>Keep your collection organised and up to date.</p></div><a href="{{ url_for('add_product') }}" class="va-text-link">Add product <span>↗</span></a></div>
+        {% if products %}
+        <div class="va-table-wrap"><table class="va-table">
+            <thead><tr><th>PRODUCT</th><th>PRICE</th><th>TYPE</th><th>CATEGORY</th><th>VISIBILITY</th><th>MANAGE</th></tr></thead>
+            <tbody>{% for product in products %}
+            <tr>
+                <td><strong>{{ product.name }}</strong><small>Product #{{ product.id }}{% if product.sku %} · {{ product.sku }}{% endif %}</small></td>
+                <td class="va-money">{{ product.currency }} {{ "%.2f"|format(product.price) }}</td>
+                <td>{{ product.sale_type|title }}</td><td>{{ product.category|title }}</td>
+                <td><span class="va-status {% if product.is_active %}va-status-active{% endif %}">{{ "Active" if product.is_active else "Hidden" }}</span></td>
+                <td><form method="POST" action="{{ url_for('delete_product', product_id=product.id) }}" onsubmit="return confirm('Delete this product?');"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="va-action va-danger" type="submit">Delete product</button></form></td>
+            </tr>{% endfor %}</tbody>
+        </table></div>
+        {% else %}<div class="va-empty"><span>◇</span><strong>Your collection is waiting</strong><p>Add your first product to start building the catalogue.</p><a href="{{ url_for('add_product') }}" class="va-primary">Add a product →</a></div>{% endif %}
+    </section>
+    <footer class="va-footer"><span>VELLORA · ADMINISTRATION</span><span>Thoughtful finds, beautifully presented.</span></footer>
+</section>
 {% endblock %}
