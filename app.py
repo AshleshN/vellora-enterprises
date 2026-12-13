@@ -84,6 +84,38 @@ class CartItem(db.Model):
     product = db.relationship("Product")
     __table_args__ = (db.UniqueConstraint("user_id", "product_id", name="uq_cart_user_product"),)
 
+class Order(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id", ondelete="RESTRICT"), nullable=False, index=True)
+    status = db.Column(db.String(20), nullable=False, default="pending", index=True)
+    currency = db.Column(db.String(3), nullable=False)
+    total_amount = db.Column(db.Float, nullable=False)
+    stripe_checkout_session_id = db.Column(db.String(255), unique=True)
+    stripe_payment_intent_id = db.Column(db.String(255), unique=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+    items = db.relationship("OrderItem", backref="order", cascade="all, delete-orphan")
+
+
+class OrderItem(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    order_id = db.Column(db.Integer, db.ForeignKey("order.id", ondelete="CASCADE"), nullable=False, index=True)
+    product_id = db.Column(db.Integer, db.ForeignKey("product.id", ondelete="SET NULL"))
+    product_name = db.Column(db.String(200), nullable=False)
+    sku = db.Column(db.String(80))
+    unit_price = db.Column(db.Float, nullable=False)
+    quantity = db.Column(db.Integer, nullable=False)
+    currency = db.Column(db.String(3), nullable=False)
+
+
+class PaymentEvent(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    provider_event_id = db.Column(db.String(255), unique=True, nullable=False)
+    event_type = db.Column(db.String(120), nullable=False)
+    received_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    processed_at = db.Column(db.DateTime)
+    order_id = db.Column(db.Integer, db.ForeignKey("order.id", ondelete="SET NULL"))
+
 @login_manager.user_loader
 def load_user(user_id):
     return db.session.get(User, int(user_id))
