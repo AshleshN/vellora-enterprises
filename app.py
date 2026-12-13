@@ -146,14 +146,24 @@ def get_cart():
 
 def save_cart(cart):
     if current_user.is_authenticated:
-        CartItem.query.filter_by(user_id=current_user.id).delete()
+        existing_rows = {
+            str(item.product_id): item
+            for item in CartItem.query.filter_by(user_id=current_user.id).all()
+        }
+        for product_id, item in existing_rows.items():
+            if product_id not in cart:
+                db.session.delete(item)
         for product_id, quantity in cart.items():
             try:
                 pid, qty = int(product_id), max(1, min(int(quantity), 99))
             except (TypeError, ValueError):
                 continue
             product = db.session.get(Product, pid)
-            if product and product.is_active and product.sale_type == "direct":
+            if not product or not product.is_active or product.sale_type != "direct":
+                continue
+            if product_id in existing_rows:
+                existing_rows[product_id].quantity = qty
+            else:
                 db.session.add(CartItem(user_id=current_user.id, product_id=pid, quantity=qty))
         db.session.commit()
     else:
