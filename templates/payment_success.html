@@ -11,6 +11,7 @@
   <p>Order #{{ order.id }} has been confirmed by the payment provider.</p>
   <p>We have saved your delivery details and order items.</p>
   {% endif %}
+  <a href="{{ url_for('orders') }}">View my orders</a>
   <a href="{{ url_for('shopping') }}">Continue shopping</a>
  </div>
 </section>
