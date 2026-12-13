@@ -2,7 +2,7 @@
 {% block content %}
 
 <div class="product-badge">
-Premium Choice
+    {{ "Affiliate product" if product.sale_type == "affiliate" else "Sold by Vellora" }}
 </div>
 
 <div class="product-page">
@@ -35,26 +35,28 @@ Premium Choice
 
             <div class="product-features">
 
-                <div>✅ Fast Delivery</div>
-                <div>✅ Premium Quality</div>
-                <div>✅ Secure Shopping</div>
+                {% if product.sale_type == "direct" %}
+                <div>Sold directly by Vellora</div>
+                {% if product.stock_quantity is not none %}<div>{{ product.stock_quantity }} in stock</div>{% endif %}
+                {% else %}
+                <div>Sold by {{ product.merchant_name or "external retailer" }}</div>
+                <div>You'll complete your purchase on the retailer's website.</div>
+                {% endif %}
 
             </div>
 
             <div class="product-buttons">
 
+                {% if product.sale_type == "direct" %}
                 <form method="POST" action="{{ url_for('add_to_cart', product_id=product.id) }}">
                     {{ csrf_token() }}
                     <button type="submit" class="cart-btn">🛒 Add to Cart</button>
                 </form>
-
-                <a href="{{ product.affiliate_link }}"
-                   target="_blank"
-                   class="buy-btn">
-
-                    Buy Now →
-
+                {% else %}
+                <a href="{{ url_for('affiliate_redirect', product_id=product.id) }}" target="_blank" rel="noopener noreferrer" class="buy-btn">
+                    Buy at {{ product.merchant_name or "retailer" }} →
                 </a>
+                {% endif %}
 
             </div>
 
