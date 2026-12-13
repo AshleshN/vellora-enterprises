@@ -18,9 +18,9 @@ class Config:
     Local development gets a random per-process key rather than a committed key.
     """
 
-    ENV = os.environ.get("VELLORA_ENV", os.environ.get("FLASK_ENV", "development")).lower()
+    ENV = os.environ.get("VELLORA_ENV", os.environ.get("FLASK_ENV", "production" if os.environ.get("RENDER") else "development")).lower()
     DEBUG = ENV == "development"
-    SECRET_KEY = os.environ.get("SECRET_KEY")
+    SECRET_KEY = os.environ.get("SECRET_KEY") or os.environ.get("secret_key")
     if not SECRET_KEY:
         if ENV == "production":
             raise RuntimeError("SECRET_KEY must be set in production.")
