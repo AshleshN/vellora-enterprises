@@ -12,6 +12,7 @@ from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager, UserMixin, login_user, login_required, logout_user, current_user
 from werkzeug.security import generate_password_hash, check_password_hash
 from flask_wtf.csrf import CSRFProtect
+from flask_migrate import Migrate
 from config import Config
 
 app = Flask(__name__)
@@ -20,6 +21,7 @@ if app.config["STRIPE_SECRET_KEY"]:
     stripe.api_key = app.config["STRIPE_SECRET_KEY"]
 
 db = SQLAlchemy(app)
+migrate = Migrate(app, db)
 login_manager = LoginManager(app)
 login_manager.login_view = "login"
 csrf = CSRFProtect(app)
@@ -186,12 +188,10 @@ def product_detail(product_id):
 def premium():
     return render_template("premium.html", locked=not current_user.is_premium)
 
-@app.route("/upgrade")
+@app.route("/upgrade", methods=["POST"])
 @login_required
 def upgrade():
-    current_user.is_premium = True
-    db.session.commit()
-    flash("Account upgraded to Premium!", "success")
+    flash("Premium activation is temporarily unavailable while secure payment verification is being implemented.", "info")
     return redirect(url_for("premium"))
 
 # Cart Management
@@ -218,7 +218,7 @@ def cart():
 
     return render_template("cart.html", cart=cart_items, total=round(total, 2))
 
-@app.route("/add-to-cart/<int:product_id>")
+@app.route("/add-to-cart/<int:product_id>", methods=["POST"])
 @login_required
 def add_to_cart(product_id):
     cart_dict = get_cart()
@@ -229,7 +229,7 @@ def add_to_cart(product_id):
     flash("Item added to cart", "success")
     return redirect(url_for("cart"))
 
-@app.route("/increase-cart/<int:product_id>")
+@app.route("/increase-cart/<int:product_id>", methods=["POST"])
 @login_required
 def increase_cart(product_id):
     cart_dict = get_cart()
@@ -239,7 +239,7 @@ def increase_cart(product_id):
         session.modified = True
     return redirect(url_for("cart"))
 
-@app.route("/decrease-cart/<int:product_id>")
+@app.route("/decrease-cart/<int:product_id>", methods=["POST"])
 @login_required
 def decrease_cart(product_id):
     cart_dict = get_cart()
@@ -251,7 +251,7 @@ def decrease_cart(product_id):
         session.modified = True
     return redirect(url_for("cart"))
 
-@app.route("/remove-from-cart/<int:product_id>")
+@app.route("/remove-from-cart/<int:product_id>", methods=["POST"])
 @login_required
 def remove_from_cart(product_id):
     cart_dict = get_cart()
@@ -502,7 +502,7 @@ def add_product():
 
     return render_template("add_product.html")
 
-@app.route("/delete-product/<int:product_id>")
+@app.route("/delete-product/<int:product_id>", methods=["POST"])
 @login_required
 @admin_required
 def delete_product(product_id):
@@ -513,7 +513,7 @@ def delete_product(product_id):
         flash("Product removed", "info")
     return redirect(url_for("admin_dashboard"))
 
-@app.route("/make-premium/<int:user_id>")
+@app.route("/make-premium/<int:user_id>", methods=["POST"])
 @login_required
 @admin_required
 def make_premium(user_id):
@@ -523,7 +523,7 @@ def make_premium(user_id):
         db.session.commit()
     return redirect(url_for("admin_dashboard"))
 
-@app.route("/make-admin/<int:user_id>")
+@app.route("/make-admin/<int:user_id>", methods=["POST"])
 @login_required
 @admin_required
 def make_admin(user_id):
@@ -533,7 +533,7 @@ def make_admin(user_id):
         db.session.commit()
     return redirect(url_for("admin_dashboard"))
 
-@app.route("/delete-user/<int:user_id>")
+@app.route("/delete-user/<int:user_id>", methods=["POST"])
 @login_required
 @admin_required
 def delete_user(user_id):
