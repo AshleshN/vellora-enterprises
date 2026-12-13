@@ -41,7 +41,7 @@ The application uses separate database rows for each user; one user's registrati
 
 Products now have an explicit sales type (`direct` or `affiliate`), currency, SKU, category, merchant, active status and optional stock quantity. Existing products with a retailer URL are migrated as affiliate products; other existing products remain direct-sale products. Existing prices retain their prior USD interpretation.
 
-Affiliate products link to an HTTPS retailer destination and are tracked as outbound clicks; they never enter Vellora's cart. Direct-sale products use the Vellora cart. Checkout collects the buyer's name, phone number and delivery address before payment. For INR orders, buyers can select UPI or card; non-INR orders use card. The server rebuilds line items and totals from current product records, and a signed payment webhook confirms orders and clears the buyer's persistent cart. The browser success page never marks an order paid. UPI availability depends on the Stripe account's India eligibility and the live payment configuration.
+Affiliate products link to an HTTPS retailer destination and are tracked as outbound clicks; they never enter Vellora's cart. Direct-sale products use the Vellora cart. Checkout collects the buyer's name, phone number and delivery address before payment. For INR orders, buyers can select UPI, card or Cash on Delivery (COD); COD adds a fixed ₹14 handling fee. Non-INR orders use card. The server rebuilds line items and totals from current product records, and a signed payment webhook confirms orders and clears the buyer's persistent cart. The browser success page never marks an order paid. UPI availability depends on the Stripe account's India eligibility and the live payment configuration.
 
 The currency selector currently uses static indicative exchange rates for display only; those rates are not live and must be replaced with a reliable rate source before relying on converted display prices.
 
@@ -53,6 +53,6 @@ The currency selector currently uses static indicative exchange rates for displa
 - Admin and cart mutations use POST rather than GET.
 - Premium activation remains disabled until its own verified payment flow is built.
 - Checkout requires `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`; configure a Stripe webhook endpoint at `/payment-webhook` for `checkout.session.completed` before enabling live payments.
-- UPI is offered only for INR orders. Stripe must have UPI enabled and be eligible for the merchant account. Use Stripe test mode and webhook testing before any live transaction.
+- UPI and COD are offered only for INR orders. COD orders are saved as awaiting collection and reserve finite stock when placed. COD adds ₹14 to the order total. Stripe must have UPI enabled and be eligible for the merchant account. Use Stripe test mode and webhook testing before any live transaction.
 - Checkout captures delivery details and saves them with the order. Card and UPI credentials are collected only by the payment provider.
 - Never commit SMTP, Stripe, database, or application secrets.
