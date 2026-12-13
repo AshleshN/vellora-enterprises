@@ -536,21 +536,27 @@ def payment_webhook():
         return jsonify({"received": True, "duplicate": True}), 200
     payment_event = PaymentEvent(provider_event_id=event_id, event_type=event_type)
     db.session.add(payment_event)
-    if event_type == "checkout.session.completed":
+    if event_type in {"checkout.session.completed", "checkout.session.async_payment_succeeded",
+                      "checkout.session.async_payment_failed", "checkout.session.expired"}:
         checkout = event["data"]["object"]
-        order_id = (checkout.get("metadata") or {}).get("order_id")
+        metadata = checkout.get("metadata") or {}
+        order_id = metadata.get("order_id")
         order = db.session.get(Order, int(order_id)) if order_id and str(order_id).isdigit() else None
-        if not order or checkout.get("id") != order.stripe_checkout_session_id:
+        if (not order or checkout.get("id") != order.stripe_checkout_session_id
+                or str(metadata.get("user_id", "")) != str(order.user_id)):
             db.session.rollback()
             return jsonify({"error": "order_not_found"}), 400
         expected_total = int(round(order.total_amount * 100))
-        if (checkout.get("payment_status") != "paid"
-                or checkout.get("currency", "").upper() != order.currency
+        if (checkout.get("currency", "").upper() != order.currency
                 or checkout.get("amount_total") != expected_total):
             db.session.rollback()
             return jsonify({"error": "payment_mismatch"}), 400
         payment_event.order_id = order.id
-        if order.status != "paid":
+        if event_type == "checkout.session.expired" and order.status == "pending":
+            order.status = "expired"
+        elif event_type == "checkout.session.async_payment_failed" and order.status == "pending":
+            order.status = "payment_failed"
+        elif checkout.get("payment_status") == "paid" and order.status != "paid":
             for item in order.items:
                 product = db.session.get(Product, item.product_id) if item.product_id else None
                 if product and product.stock_quantity is not None:
