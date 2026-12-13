@@ -2,6 +2,15 @@ import os
 from pathlib import Path
 
 
+def normalize_database_url(url):
+    """Use the installed psycopg2 driver for Render PostgreSQL URLs."""
+    if url.startswith("postgres://"):
+        return url.replace("postgres://", "postgresql+psycopg2://", 1)
+    if url.startswith("postgresql://"):
+        return url.replace("postgresql://", "postgresql+psycopg2://", 1)
+    return url
+
+
 class Config:
     """Shared application configuration.
 
@@ -25,8 +34,8 @@ class Config:
     REMEMBER_COOKIE_SECURE = ENV == "production"
     PREFERRED_URL_SCHEME = "https" if ENV == "production" else "http"
 
-    SQLALCHEMY_DATABASE_URI = os.environ.get("DATABASE_URL", "sqlite:///vellora-dev.db").replace(
-        "postgres://", "postgresql://", 1
+    SQLALCHEMY_DATABASE_URI = normalize_database_url(
+        os.environ.get("DATABASE_URL", "sqlite:///vellora-dev.db")
     )
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     SQLALCHEMY_ENGINE_OPTIONS = {"pool_pre_ping": True}
