@@ -74,6 +74,16 @@ class AffiliateClick(db.Model):
     clicked_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
     referrer_user_id = db.Column(db.Integer, db.ForeignKey("user.id", ondelete="SET NULL"))
 
+
+class CartItem(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id", ondelete="CASCADE"), nullable=False, index=True)
+    product_id = db.Column(db.Integer, db.ForeignKey("product.id", ondelete="CASCADE"), nullable=False)
+    quantity = db.Column(db.Integer, nullable=False, default=1)
+    user = db.relationship("User", backref=db.backref("cart_items", cascade="all, delete-orphan"))
+    product = db.relationship("Product")
+    __table_args__ = (db.UniqueConstraint("user_id", "product_id", name="uq_cart_user_product"),)
+
 @login_manager.user_loader
 def load_user(user_id):
     return db.session.get(User, int(user_id))
@@ -92,11 +102,31 @@ def admin_required(f):
     return decorated_function
 
 def get_cart():
+    if current_user.is_authenticated:
+        rows = CartItem.query.filter_by(user_id=current_user.id).all()
+        return {str(row.product_id): row.quantity for row in rows}
     cart = session.get("cart")
     if not isinstance(cart, dict):
         cart = {}
         session["cart"] = cart
     return cart
+
+
+def save_cart(cart):
+    if current_user.is_authenticated:
+        CartItem.query.filter_by(user_id=current_user.id).delete()
+        for product_id, quantity in cart.items():
+            try:
+                pid, qty = int(product_id), max(1, min(int(quantity), 99))
+            except (TypeError, ValueError):
+                continue
+            product = db.session.get(Product, pid)
+            if product and product.is_active and product.sale_type == "direct":
+                db.session.add(CartItem(user_id=current_user.id, product_id=pid, quantity=qty))
+        db.session.commit()
+    else:
+        session["cart"] = cart
+        session.modified = True
 
 
 def send_verification_email(recipient, code):
@@ -232,7 +262,7 @@ def cart():
             })
         else:
             cart_dict.pop(product_id_str, None)
-            session.modified = True
+            save_cart(cart_dict)
 
     return render_template("cart.html", cart=cart_items, total=round(total, 2))
 
@@ -254,8 +284,7 @@ def add_to_cart(product_id):
         return redirect(url_for("product_detail", product_id=product.id))
     pid = str(product_id)
     cart_dict[pid] = min(int(cart_dict.get(pid, 0)) + 1, 99)
-    session["cart"] = cart_dict
-    session.modified = True
+    save_cart(cart_dict)
     flash("Item added to cart", "success")
     return redirect(url_for("cart"))
 
@@ -271,7 +300,7 @@ def increase_cart(product_id):
             flash("The available stock limit has been reached.", "error")
         else:
             cart_dict[pid] = min(int(cart_dict[pid]) + 1, 99)
-            session.modified = True
+            save_cart(cart_dict)
     return redirect(url_for("cart"))
 
 @app.route("/decrease-cart/<int:product_id>", methods=["POST"])
@@ -284,7 +313,7 @@ def decrease_cart(product_id):
         cart_dict[pid] -= 1
         if cart_dict[pid] <= 0:
             cart_dict.pop(pid, None)
-        session.modified = True
+        save_cart(cart_dict)
     return redirect(url_for("cart"))
 
 @app.route("/remove-from-cart/<int:product_id>", methods=["POST"])
@@ -293,7 +322,7 @@ def remove_from_cart(product_id):
     Product.query.filter_by(id=product_id, sale_type="direct").first_or_404()
     cart_dict = get_cart()
     cart_dict.pop(str(product_id), None)
-    session.modified = True
+    save_cart(cart_dict)
     flash("Item removed from cart", "info")
     return redirect(url_for("cart"))
 
@@ -462,7 +491,13 @@ def login():
                 session["pending_verification_email"] = user.email
                 flash("Please verify your email before logging in.", "error")
                 return redirect(url_for("verify_email"))
+            guest_cart = session.pop("cart", {})
             login_user(user)
+            if isinstance(guest_cart, dict) and guest_cart:
+                existing_cart = get_cart()
+                for product_id, quantity in guest_cart.items():
+                    existing_cart[product_id] = min(int(existing_cart.get(product_id, 0)) + int(quantity), 99)
+                save_cart(existing_cart)
             return redirect(url_for("home"))
         flash("Invalid email or password", "error")
     return render_template("login.html")
@@ -472,7 +507,6 @@ def login():
 @login_required
 def logout():
     logout_user()
-    session.pop("cart", None)
     return redirect(url_for("home"))
 
 
