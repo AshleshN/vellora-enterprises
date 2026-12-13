@@ -1,15 +1,36 @@
 {% extends "base.html" %}
 {% block content %}
-
-<div class="form-card tilt">
-    {% if locked %}
-        <h2>Premium Members Only</h2>
-        <p>This feature is exclusive.</p>
-        <form method="POST" action="{{ url_for('upgrade') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">Upgrade Now</button></form>
-    {% else %}
-        <h2>Welcome to Premium. </h2>
-        <p>Premium is empty</p><p> Please try later.</p>
-    {% endif %}
-</div>
-
+<section class="premium-page">
+  <header class="premium-heading">
+    <span class="premium-eyebrow">THE VELLORA MEMBERSHIP</span>
+    <h1>A little more <em>considered.</em></h1>
+    <p>A quieter, more personal corner of Vellora. Explore the membership space and see what is being prepared.</p>
+  </header>
+  {% if locked %}
+  <section class="premium-feature-panel">
+    <div class="premium-panel-copy">
+      <span class="premium-overline">MEMBERSHIP ACCESS</span>
+      <h2>Make room for<br><em>something special.</em></h2>
+      <p>This space is reserved for Vellora Premium members. Secure membership activation is still being prepared, so upgrades are not available just yet.</p>
+      <form method="POST" action="{{ url_for('upgrade') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="premium-action">Check availability <span aria-hidden="true">↗</span></button>
+      </form>
+      <small class="premium-footnote">No payment will be taken.</small>
+    </div>
+    <div class="premium-art" aria-hidden="true"><span class="premium-art-orbit"></span><span class="premium-art-letter">V</span><span class="premium-art-caption">VELLORA · EST. WITH INTENTION</span></div>
+  </section>
+  {% else %}
+  <section class="premium-feature-panel premium-member-panel">
+    <div class="premium-panel-copy">
+      <span class="premium-overline">YOUR MEMBERSHIP</span>
+      <h2>Welcome to your<br><em>Premium space.</em></h2>
+      <p>Your account has Premium access. This area is being thoughtfully prepared, and more member experiences will appear here as they become available.</p>
+      <a href="{{ url_for('shopping') }}" class="premium-action">Explore the collection <span aria-hidden="true">↗</span></a>
+    </div>
+    <div class="premium-art" aria-hidden="true"><span class="premium-art-orbit"></span><span class="premium-art-letter">V</span><span class="premium-art-caption">VELLORA · PREMIUM MEMBER</span></div>
+  </section>
+  {% endif %}
+  <footer class="premium-page-note"><span>VELLORA</span><p>Thoughtful finds, beautifully presented.</p></footer>
+</section>
 {% endblock %}
