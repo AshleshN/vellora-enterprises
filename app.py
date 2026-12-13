@@ -4,8 +4,7 @@ import stripe
 import secrets
 import hashlib
 import hmac
-import urllib.request
-import urllib.error
+import resend
 from datetime import datetime, timedelta
 from urllib.parse import urlparse
 from functools import wraps
@@ -184,13 +183,13 @@ def save_cart(cart):
 
 
 def send_verification_email(recipient, code):
-    # Prefer a dedicated Resend API key. MAIL_PASSWORD is retained as a
-    # backwards-compatible fallback for the key already configured on Render.
+    # Use Resend's official SDK rather than a raw urllib request.
     api_key = app.config.get("RESEND_API_KEY") or app.config.get("MAIL_PASSWORD")
     sender = app.config.get("MAIL_DEFAULT_SENDER") or "onboarding@resend.dev"
     if not api_key:
         raise RuntimeError("Resend API key is not configured.")
 
+    resend.api_key = api_key
     payload = {
         "from": sender,
         "to": [recipient],
@@ -207,29 +206,15 @@ def send_verification_email(recipient, code):
             "</div>"
         ),
     }
-    request = urllib.request.Request(
-        "https://api.resend.com/emails",
-        data=json.dumps(payload).encode("utf-8"),
-        headers={
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json",
-            "Accept": "application/json",
-        },
-        method="POST",
-    )
     try:
-        with urllib.request.urlopen(request, timeout=15) as response:
-            result = json.loads(response.read().decode("utf-8"))
-            if not result.get("id"):
-                raise RuntimeError("Resend did not return an email ID.")
-            app.logger.info("Verification email accepted by Resend (id=%s)", result["id"])
-    except urllib.error.HTTPError as error:
-        details = error.read().decode("utf-8", errors="replace")
-        app.logger.error("Resend API returned HTTP %s: %s", error.code, details[:1000])
-        raise RuntimeError(f"Resend API rejected the verification email (HTTP {error.code}).") from error
-    except urllib.error.URLError as error:
-        app.logger.error("Could not connect to Resend API: %s", error.reason)
-        raise RuntimeError("Could not connect to the Resend API.") from error
+        result = resend.Emails.send(payload)
+        email_id = result.get("id") if isinstance(result, dict) else getattr(result, "id", None)
+        if not email_id:
+            raise RuntimeError("Resend did not return an email ID.")
+        app.logger.info("Verification email accepted by Resend (id=%s)", email_id)
+    except Exception:
+        app.logger.exception("Resend SDK failed to send the verification email")
+        raise RuntimeError("Resend could not accept the verification email.") from None
 
 
 def verification_digest(code):
