@@ -764,6 +764,13 @@ def login():
                 session["pending_verification_email"] = user.email
                 flash("Please verify your email before logging in.", "error")
                 return redirect(url_for("verify_email"))
+            # Promote only the explicitly allow-listed initial owner account.
+            # Set INITIAL_ADMIN_EMAIL in Render to the owner's verified account email.
+            bootstrap_email = (app.config.get("INITIAL_ADMIN_EMAIL") or "").strip().lower()
+            if bootstrap_email and user.email.lower() == bootstrap_email and not user.is_admin:
+                user.is_admin = True
+                db.session.commit()
+
             guest_cart = session.pop("cart", {})
             login_user(user)
             if isinstance(guest_cart, dict) and guest_cart:
