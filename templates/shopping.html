@@ -45,33 +45,18 @@
 
 <section class="products-grid" id="productsGrid">
     {% for product in products %}
-    {# Infer category based on name/description keywords for immediate filtering #}
-    {% set p_text = (product.name ~ ' ' ~ (product.description or ''))|lower %}
-    {% set inferred_category = 'general' %}
-    {% if 'phone' in p_text or 'iphone' in p_text or 'galaxy' in p_text or 'pixel' in p_text %}
-        {% set inferred_category = 'phones' %}
-    {% elif 'laptop' in p_text or 'macbook' in p_text or 'notebook' in p_text or 'pc' in p_text %}
-        {% set inferred_category = 'laptops' %}
-    {% elif 'headphone' in p_text or 'earbuds' in p_text or 'audio' in p_text or 'speaker' in p_text or 'airpods' in p_text %}
-        {% set inferred_category = 'audio' %}
-    {% elif 'watch' in p_text or 'band' in p_text or 'wearable' in p_text %}
-        {% set inferred_category = 'wearables' %}
-    {% elif 'game' in p_text or 'playstation' in p_text or 'xbox' in p_text or 'controller' in p_text or 'gpu' in p_text %}
-        {% set inferred_category = 'gaming' %}
-    {% endif %}
-
     <div class="product-card"
          data-name="{{ product.name|lower }}"
          data-description="{{ (product.description or '')|lower }}"
-         data-category="{{ inferred_category }}">
-
+         data-category="{{ product.category|lower }}">
         <div class="product-image">
             <img src="{{ product.image }}" alt="{{ product.name }}">
         </div>
 
         <div class="product-info">
             <h3>{{ product.name }}</h3>
-            <p class="price money" data-base-price="{{ product.price }}">${{ "%.2f"|format(product.price) }}</p>
+            <p class="price">{{ product.currency }} {{ "%.2f"|format(product.price) }}</p>
+            <p class="product-type">{{ "Affiliate · " ~ (product.merchant_name or "Retailer") if product.sale_type == "affiliate" else "Sold by Vellora" }}</p>
             <p class="description">{{ product.description or "Crafted with premium materials." }}</p>
 
             <a href="{{ url_for('product_detail', product_id=product.id) }}" class="buy-btn">
