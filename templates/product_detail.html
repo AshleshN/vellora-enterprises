@@ -26,7 +26,7 @@
             </h1>
 
             <div class="product-price money" data-base-price="{{ product.price }}">
-                ${{ "%.2f"|format(product.price) }}
+                {{ product.currency }} {{ "%.2f"|format(product.price) }}
             </div>
 
             <p class="product-description">
