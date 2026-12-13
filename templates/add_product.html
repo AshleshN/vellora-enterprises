@@ -21,7 +21,15 @@
             <option value="GBP">GBP (£)</option>
         </select>
         <input type="text" name="sku" placeholder="SKU (optional)">
-        <input type="text" name="category" placeholder="Category (e.g. phones, laptops)">
+        <label>Category</label>
+        <select name="category">
+            <option value="general">General</option>
+            <option value="phones">Phones</option>
+            <option value="laptops">Laptops</option>
+            <option value="audio">Audio</option>
+            <option value="wearables">Wearables</option>
+            <option value="gaming">Gaming</option>
+        </select>
         <input type="text" name="merchant_name" placeholder="Retailer name (affiliate products)">
         <input type="number" name="stock_quantity" placeholder="Stock quantity (direct products)" min="0">
         <input type="text" name="image" placeholder="Image URL">
