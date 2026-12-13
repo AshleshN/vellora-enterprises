@@ -92,6 +92,15 @@ class Order(db.Model):
     total_amount = db.Column(db.Float, nullable=False)
     stripe_checkout_session_id = db.Column(db.String(255), unique=True)
     stripe_payment_intent_id = db.Column(db.String(255), unique=True)
+    buyer_name = db.Column(db.String(120), nullable=False, default="")
+    phone = db.Column(db.String(25), nullable=False, default="")
+    address_line1 = db.Column(db.String(200), nullable=False, default="")
+    address_line2 = db.Column(db.String(200))
+    city = db.Column(db.String(100), nullable=False, default="")
+    state = db.Column(db.String(100), nullable=False, default="")
+    postal_code = db.Column(db.String(20), nullable=False, default="")
+    country = db.Column(db.String(2), nullable=False, default="IN")
+    payment_method = db.Column(db.String(20), nullable=False, default="card")
     created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
     items = db.relationship("OrderItem", backref="order", cascade="all, delete-orphan")
@@ -382,41 +391,201 @@ def affiliate_redirect(product_id):
     return redirect(target)
 
 
+@app.route("/checkout", methods=["GET"])
+@login_required
+def checkout():
+    cart_dict = get_cart()
+    products = []
+    currency = None
+    total = 0
+    for product_id, quantity in cart_dict.items():
+        product = db.session.get(Product, int(product_id))
+        if not product or not product.is_active or product.sale_type != "direct":
+            continue
+        if currency and currency != product.currency:
+            flash("Your cart contains more than one currency. Remove items until one currency remains.", "error")
+            return redirect(url_for("cart"))
+        currency = product.currency
+        quantity = max(1, min(int(quantity), 99))
+        if product.stock_quantity is not None and quantity > product.stock_quantity:
+            flash(f"Only {product.stock_quantity} units of {product.name} are currently available.", "error")
+            return redirect(url_for("cart"))
+        products.append((product, quantity))
+        total += product.price * quantity
+    if not products:
+        flash("Your cart is empty.", "info")
+        return redirect(url_for("cart"))
+    return render_template("checkout.html", items=products, total=round(total, 2), currency=currency)
+
+
 @app.route("/create-checkout-session", methods=["POST"])
 @login_required
 def create_checkout_session():
-    # Checkout stays disabled until direct-sale products, orders, and verified
-    # payment webhooks are implemented in the commerce phase.
-    flash("Secure checkout is being prepared. Your cart has not been changed.", "info")
-    return redirect(url_for("cart"))
+    if not app.config.get("STRIPE_SECRET_KEY") or not app.config.get("STRIPE_WEBHOOK_SECRET"):
+        flash("Online payment is not configured yet. Your cart is saved.", "error")
+        return redirect(url_for("checkout"))
+    cart_dict = get_cart()
+    name = request.form.get("name", "").strip()
+    phone = request.form.get("phone", "").strip()
+    address1 = request.form.get("address_line1", "").strip()
+    address2 = request.form.get("address_line2", "").strip()
+    city = request.form.get("city", "").strip()
+    state = request.form.get("state", "").strip()
+    postal = request.form.get("postal_code", "").strip()
+    country = request.form.get("country", "IN").strip().upper()
+    payment_method = request.form.get("payment_method", "card").strip().lower()
+    if not all([name, phone, address1, city, state, postal]) or not phone.replace("+", "").replace("-", "").replace(" ", "").isdigit():
+        flash("Enter your name, valid phone number and complete delivery address.", "error")
+        return redirect(url_for("checkout"))
+    if len(phone) < 10 or len(phone) > 16 or len(postal) > 20 or len(country) != 2:
+        flash("Check your phone number, postal code and country.", "error")
+        return redirect(url_for("checkout"))
+    if payment_method not in {"card", "upi"}:
+        flash("Choose a supported payment option.", "error")
+        return redirect(url_for("checkout"))
+
+    products = []
+    currency = None
+    total_minor = 0
+    for product_id, quantity in cart_dict.items():
+        product = db.session.get(Product, int(product_id))
+        if not product or not product.is_active or product.sale_type != "direct":
+            flash("Your cart contains an unavailable item. Please review it.", "error")
+            return redirect(url_for("cart"))
+        quantity = max(1, min(int(quantity), 99))
+        if product.stock_quantity is not None and quantity > product.stock_quantity:
+            flash(f"Only {product.stock_quantity} units of {product.name} are available.", "error")
+            return redirect(url_for("cart"))
+        if currency and currency != product.currency:
+            flash("All items in one order must use the same currency.", "error")
+            return redirect(url_for("cart"))
+        currency = product.currency
+        unit_minor = int(round(float(product.price) * 100))
+        total_minor += unit_minor * quantity
+        products.append((product, quantity, unit_minor))
+    if not products or total_minor <= 0:
+        flash("Your cart is empty or its total is invalid.", "error")
+        return redirect(url_for("cart"))
+    if payment_method == "upi" and currency != "INR":
+        flash("UPI is available only when the order is priced in INR. Choose card or change the cart currency.", "error")
+        return redirect(url_for("checkout"))
+
+    order = Order(
+        user_id=current_user.id, status="pending", currency=currency,
+        total_amount=total_minor / 100, buyer_name=name, phone=phone,
+        address_line1=address1, address_line2=address2 or None,
+        city=city, state=state, postal_code=postal, country=country,
+        payment_method=payment_method
+    )
+    for product, quantity, _ in products:
+        order.items.append(OrderItem(
+            product_id=product.id, product_name=product.name, sku=product.sku,
+            unit_price=product.price, quantity=quantity, currency=currency
+        ))
+    db.session.add(order)
+    db.session.commit()
+    try:
+        methods = ["upi"] if payment_method == "upi" else ["card"]
+        checkout_session = stripe.checkout.Session.create(
+            mode="payment",
+            payment_method_types=methods,
+            customer_email=current_user.email,
+            line_items=[{
+                "quantity": quantity,
+                "price_data": {
+                    "currency": currency.lower(),
+                    "unit_amount": unit_minor,
+                    "product_data": {"name": product.name}
+                }
+            } for product, quantity, unit_minor in products],
+            metadata={"order_id": str(order.id), "user_id": str(current_user.id)},
+            success_url=url_for("payment_success", _external=True) + "?session_id={CHECKOUT_SESSION_ID}",
+            cancel_url=url_for("payment_cancel", _external=True)
+        )
+        order.stripe_checkout_session_id = checkout_session.id
+        db.session.commit()
+        return redirect(checkout_session.url, code=303)
+    except Exception:
+        db.session.rollback()
+        pending_order = db.session.get(Order, order.id)
+        if pending_order:
+            db.session.delete(pending_order)
+            db.session.commit()
+        app.logger.exception("Unable to create Stripe checkout session")
+        flash("Payment setup failed. Your cart has been kept; please try again later.", "error")
+        return redirect(url_for("checkout"))
+
+
+@app.route("/payment-webhook", methods=["POST"])
+@csrf.exempt
+def payment_webhook():
+    webhook_secret = app.config.get("STRIPE_WEBHOOK_SECRET")
+    if not webhook_secret:
+        return jsonify({"error": "webhook_not_configured"}), 503
+    payload = request.get_data()
+    signature = request.headers.get("Stripe-Signature", "")
+    try:
+        event = stripe.Webhook.construct_event(payload, signature, webhook_secret)
+    except (ValueError, stripe.error.SignatureVerificationError):
+        return jsonify({"error": "invalid_signature"}), 400
+    event_id = event.get("id")
+    event_type = event.get("type")
+    if not event_id:
+        return jsonify({"error": "invalid_event"}), 400
+    if PaymentEvent.query.filter_by(provider_event_id=event_id).first():
+        return jsonify({"received": True, "duplicate": True}), 200
+    payment_event = PaymentEvent(provider_event_id=event_id, event_type=event_type)
+    db.session.add(payment_event)
+    if event_type == "checkout.session.completed":
+        checkout = event["data"]["object"]
+        order_id = (checkout.get("metadata") or {}).get("order_id")
+        order = db.session.get(Order, int(order_id)) if order_id and str(order_id).isdigit() else None
+        if not order or checkout.get("id") != order.stripe_checkout_session_id:
+            db.session.rollback()
+            return jsonify({"error": "order_not_found"}), 400
+        expected_total = int(round(order.total_amount * 100))
+        if (checkout.get("payment_status") != "paid"
+                or checkout.get("currency", "").upper() != order.currency
+                or checkout.get("amount_total") != expected_total):
+            db.session.rollback()
+            return jsonify({"error": "payment_mismatch"}), 400
+        payment_event.order_id = order.id
+        if order.status != "paid":
+            for item in order.items:
+                product = db.session.get(Product, item.product_id) if item.product_id else None
+                if product and product.stock_quantity is not None:
+                    if product.stock_quantity < item.quantity:
+                        db.session.rollback()
+                        return jsonify({"error": "stock_changed"}), 409
+                    product.stock_quantity -= item.quantity
+            order.status = "paid"
+            order.stripe_payment_intent_id = checkout.get("payment_intent")
+            CartItem.query.filter_by(user_id=order.user_id).delete(synchronize_session=False)
+    payment_event.processed_at = datetime.utcnow()
+    db.session.commit()
+    return jsonify({"received": True}), 200
 
 
 @app.route("/payment-success")
 @login_required
 def payment_success():
     checkout_id = request.args.get("session_id", "")
-    if not checkout_id or not app.config.get("STRIPE_SECRET_KEY"):
-        flash("Payment could not be verified. Your cart has been kept.", "error")
+    order = Order.query.filter_by(
+        stripe_checkout_session_id=checkout_id, user_id=current_user.id
+    ).first() if checkout_id else None
+    if not order:
+        flash("We could not find that order.", "error")
         return redirect(url_for("cart"))
-    try:
-        checkout = stripe.checkout.Session.retrieve(checkout_id)
-        if checkout.payment_status != "paid" or checkout.customer_email != current_user.email:
-            flash("Payment is not confirmed. Your cart has been kept.", "error")
-            return redirect(url_for("cart"))
-    except Exception:
-        app.logger.exception("Stripe checkout verification failed")
-        flash("Payment verification is temporarily unavailable. Your cart has been kept.", "error")
-        return redirect(url_for("cart"))
-    session.pop("cart", None)
-    session.modified = True
-    flash("Payment confirmed by the payment provider.", "success")
-    return redirect(url_for("home"))
+    if order.status == "paid":
+        return render_template("payment_success.html", order=order)
+    flash("Your payment is still being confirmed. This page will update after the provider notifies Vellora.", "info")
+    return redirect(url_for("cart"))
 
 
 @app.route("/payment-cancel")
 @login_required
 def payment_cancel():
-    flash("Payment was canceled. Your cart is saved.", "info")
+    flash("Payment was canceled or not completed. Your cart is saved.", "info")
     return redirect(url_for("cart"))
 
 # Authentication & Settings
