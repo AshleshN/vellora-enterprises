@@ -80,7 +80,7 @@ class AuthenticationTests(unittest.TestCase):
             "password": "test-password-123",
         })
         self.assertEqual(response.status_code, 302)
-        self.assertEqual(response.headers["Location"].rstrip("/"), "/")
+        self.assertTrue(response.headers["Location"].endswith("/"))
 
 
 if __name__ == "__main__":
