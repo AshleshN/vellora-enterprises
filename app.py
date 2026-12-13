@@ -499,8 +499,8 @@ def create_checkout_session():
                 }
             } for product, quantity, unit_minor in products],
             metadata={"order_id": str(order.id), "user_id": str(current_user.id)},
-            success_url=url_for("payment_success", _external=True) + "?session_id={CHECKOUT_SESSION_ID}",
-            cancel_url=url_for("payment_cancel", _external=True)
+            success_url=url_for("payment_success", _external=True, _scheme=app.config["PREFERRED_URL_SCHEME"]) + "?session_id={CHECKOUT_SESSION_ID}",
+            cancel_url=url_for("payment_cancel", _external=True, _scheme=app.config["PREFERRED_URL_SCHEME"])
         )
         order.stripe_checkout_session_id = checkout_session.id
         db.session.commit()
