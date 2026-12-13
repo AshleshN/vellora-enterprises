@@ -23,7 +23,7 @@
 
                     <h2>{{ item.product.name }}</h2>
 
-                    <div class="cart-price money" data-base-price="{{ item.product.price }}">
+                    <div class="cart-price money" data-base-price="{{ item.product.price }}" data-base-currency="{{ item.product.currency }}">
                         {{ item.product.currency }} {{ "%.2f"|format(item.product.price) }}
                     </div>
 
@@ -32,7 +32,7 @@
                     </p>
 
                     <p>
-                        Subtotal: <strong class="money" data-base-price="{{ item.subtotal }}">{{ item.product.currency }} {{ "%.2f"|format(item.subtotal) }}</strong>
+                        Subtotal: <strong class="money" data-base-price="{{ item.subtotal }}" data-base-currency="{{ item.product.currency }}">{{ item.product.currency }} {{ "%.2f"|format(item.subtotal) }}</strong>
                     </p>
 
                     <div class="cart-actions">
@@ -68,7 +68,7 @@
 
             <div class="summary-row total">
                 <span>Total</span>
-                <span class="money" data-base-price="{{ total }}">{{ cart[0].product.currency }} {{ "%.2f"|format(total) }}</span>
+                <span class="money" data-base-price="{{ total }}" data-base-currency="{{ cart[0].product.currency }}">{{ cart[0].product.currency }} {{ "%.2f"|format(total) }}</span>
             </div>
 
             <a href="{{ url_for('shopping') }}" class="continue-btn">
