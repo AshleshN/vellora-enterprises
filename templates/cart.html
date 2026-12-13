@@ -23,8 +23,8 @@
 
                     <h2>{{ item.product.name }}</h2>
 
-                    <div class="cart-price money" data-base-price="{{ item.product.price }}">
-                        ${{ "%.2f"|format(item.product.price) }}
+                    <div class="cart-price money" data-base-price="{{ item.product.price }}" data-base-currency="{{ item.product.currency }}">
+                        {{ item.product.currency }} {{ "%.2f"|format(item.product.price) }}
                     </div>
 
                     <p>
@@ -32,29 +32,20 @@
                     </p>
 
                     <p>
-                        Subtotal: <strong class="money" data-base-price="{{ item.subtotal }}">${{ "%.2f"|format(item.subtotal) }}</strong>
+                        Subtotal: <strong class="money" data-base-price="{{ item.subtotal }}" data-base-currency="{{ item.product.currency }}">{{ item.product.currency }} {{ "%.2f"|format(item.subtotal) }}</strong>
                     </p>
 
                     <div class="cart-actions">
 
-                        <a href="/decrease-cart/{{ item.product.id }}" class="qty-btn">
-                            −
-                        </a>
+                        <form method="POST" action="{{ url_for('decrease_cart', product_id=item.product.id) }}" class="inline-form">{{ csrf_token() }}<button type="submit" class="qty-btn">−</button></form>
 
                         <span class="qty-number">
                             {{ item.quantity }}
                         </span>
 
-                        <a href="/increase-cart/{{ item.product.id }}" class="qty-btn">
-                            +
-                        </a>
+                        <form method="POST" action="{{ url_for('increase_cart', product_id=item.product.id) }}" class="inline-form">{{ csrf_token() }}<button type="submit" class="qty-btn">+</button></form>
 
-                        <a href="/remove-from-cart/{{ item.product.id }}"
-                        class="remove-btn">
-
-                            Remove
-
-                        </a>
+                        <form method="POST" action="{{ url_for('remove_from_cart', product_id=item.product.id) }}" class="inline-form">{{ csrf_token() }}<button type="submit" class="remove-btn">Remove</button></form>
 
                     </div>
 
@@ -77,18 +68,14 @@
 
             <div class="summary-row total">
                 <span>Total</span>
-                <span class="money" data-base-price="{{ total }}">${{ "%.2f"|format(total) }}</span>
+                <span class="money" data-base-price="{{ total }}" data-base-currency="{{ cart[0].product.currency }}">{{ cart[0].product.currency }} {{ "%.2f"|format(total) }}</span>
             </div>
 
             <a href="{{ url_for('shopping') }}" class="continue-btn">
                 Continue Shopping
             </a>
 
-            <form action="{{ url_for('create_checkout_session') }}" method="POST">
-                <button type="submit" class="checkout-btn btn-premium" style="width: 100%;">
-                    Pay with Card (Stripe) →
-                </button>
-            </form>
+            <a href="{{ url_for('checkout') }}" class="checkout-btn btn-premium" style="display:block;text-align:center;width:100%;padding:14px;">Continue to Secure Checkout →</a>
         </div>
     </div>
 

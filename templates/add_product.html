@@ -5,10 +5,35 @@
     <h2>Add Product</h2>
 
     <form method="POST">
+        {{ csrf_token() }}
         <input type="text" name="name" placeholder="Product Name" required>
-        <input type="number" name="price" placeholder="Price" required>
+        <input type="number" name="price" placeholder="Price" min="0.01" step="0.01" required>
+        <label>Sales type</label>
+        <select name="sale_type" required>
+            <option value="direct">Sold directly by Vellora</option>
+            <option value="affiliate">Affiliate product</option>
+        </select>
+        <label>Currency</label>
+        <select name="currency" required>
+            <option value="INR">INR (₹)</option>
+            <option value="USD">USD ($)</option>
+            <option value="EUR">EUR (€)</option>
+            <option value="GBP">GBP (£)</option>
+        </select>
+        <input type="text" name="sku" placeholder="SKU (optional)">
+        <label>Category</label>
+        <select name="category">
+            <option value="general">General</option>
+            <option value="phones">Phones</option>
+            <option value="laptops">Laptops</option>
+            <option value="audio">Audio</option>
+            <option value="wearables">Wearables</option>
+            <option value="gaming">Gaming</option>
+        </select>
+        <input type="text" name="merchant_name" placeholder="Retailer name (affiliate products)">
+        <input type="number" name="stock_quantity" placeholder="Stock quantity (direct products)" min="0">
         <input type="text" name="image" placeholder="Image URL">
-        <input type="text" name="affiliate_link" placeholder="Affiliate Link">
+        <input type="url" name="affiliate_link" placeholder="Retailer URL (required for affiliate products)">
         <textarea name="description" placeholder="Description"></textarea>
 
         <button type="submit">Add Product</button>

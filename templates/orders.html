@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="checkout-page">
+    <div class="checkout-heading">
+        <p class="checkout-eyebrow">VELLORA ACCOUNT</p>
+        <h1>Order history</h1>
+        <p>Your recent purchases and payment status.</p>
+    </div>
+    {% if orders %}
+    <div class="checkout-summary">
+        {% for order in orders %}
+        <article class="checkout-summary-item" style="align-items:flex-start;gap:18px;padding:18px 0;">
+            <div>
+                <strong>Order #{{ order.id }}</strong>
+                <p>{{ order.created_at.strftime("%d %b %Y, %I:%M %p") }} · {{ order.payment_method|upper }}</p>
+                <p>Status: <strong>{{ order.status|replace("_", " ")|title }}</strong></p>
+                {% for item in order.items %}
+                <p>{{ item.product_name }} × {{ item.quantity }}</p>
+                {% endfor %}
+            </div>
+            <strong>{{ order.currency }} {{ "%.2f"|format(order.total_amount) }}</strong>
+        </article>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="checkout-summary">
+        <h2>No orders yet</h2>
+        <p>Your placed orders will appear here.</p>
+        <a href="{{ url_for('shopping') }}">Explore products</a>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

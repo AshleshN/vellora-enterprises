@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="checkout-page">
+    <div class="checkout-heading">
+        <p class="checkout-eyebrow">VELLORA CHECKOUT</p>
+        <h1>Delivery details & payment</h1>
+        <p>Confirm where to deliver your order, then choose how you want to pay.</p>
+    </div>
+    <div class="checkout-layout">
+        <form class="checkout-form" method="POST" action="{{ url_for('create_checkout_session') }}">
+            {{ csrf_token() }}
+            <input type="hidden" name="checkout_token" value="{{ checkout_token }}">
+            <h2>Contact & delivery address</h2>
+            <label for="name">Full name</label>
+            <input id="name" name="name" autocomplete="name" value="{{ current_user.name }}" required maxlength="120">
+            <label for="phone">Phone number</label>
+            <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+91 98765 43210" required maxlength="16">
+            <label for="address_line1">Address</label>
+            <input id="address_line1" name="address_line1" autocomplete="address-line1" placeholder="House / building, street" required maxlength="200">
+            <label for="address_line2">Apartment, landmark (optional)</label>
+            <input id="address_line2" name="address_line2" autocomplete="address-line2" maxlength="200">
+            <div class="checkout-two-col">
+                <div><label for="city">City / town</label><input id="city" name="city" autocomplete="address-level2" required maxlength="100"></div>
+                <div><label for="state">State</label><input id="state" name="state" autocomplete="address-level1" required maxlength="100"></div>
+            </div>
+            <div class="checkout-two-col">
+                <div><label for="postal_code">PIN / postal code</label><input id="postal_code" name="postal_code" inputmode="numeric" autocomplete="postal-code" required maxlength="20"></div>
+                <div><label for="country">Country</label><select id="country" name="country"><option value="IN" selected>India</option><option value="US">United States</option><option value="GB">United Kingdom</option><option value="AE">United Arab Emirates</option><option value="SG">Singapore</option></select></div>
+            </div>
+            <h2 class="payment-heading">Payment option</h2>
+            <label class="payment-choice"><input type="radio" name="payment_method" value="upi" {% if currency != "INR" %}disabled{% endif %} {% if currency == "INR" %}checked{% endif %}><span><strong>UPI</strong><small>Pay using a UPI app. Available for INR orders.</small></span></label>
+            <label class="payment-choice"><input type="radio" name="payment_method" value="card" {% if currency != "INR" %}checked{% endif %}><span><strong>Credit / debit card</strong><small>Secure payment hosted by Stripe.</small></span></label>
+            <label class="payment-choice"><input type="radio" name="payment_method" value="cod" {% if currency != "INR" %}disabled{% endif %}><span><strong>Cash on Delivery</strong><small>Pay when your order arrives. Includes a ₹14 COD handling fee.</small></span></label>
+            <p class="checkout-secure-note" id="payment-note">Your payment details are entered on the secure payment provider page. Vellora does not store card or UPI credentials.</p>
+            <button class="checkout-submit btn-premium" type="submit">Continue to payment</button>
+        </form>
+        <aside class="checkout-summary">
+            <h2>Order summary</h2>
+            {% for product, quantity in items %}
+            <div class="checkout-summary-item"><span>{{ product.name }} × {{ quantity }}</span><strong>{{ currency }} {{ "%.2f"|format(product.price * quantity) }}</strong></div>
+            {% endfor %}
+            <div class="checkout-summary-item" id="cod-fee-row" hidden><span>COD handling fee</span><strong>{{ currency }} {{ "%.2f"|format(cod_fee) }}</strong></div>
+            <div class="checkout-total"><span>Total to pay</span><strong id="checkout-grand-total" data-subtotal="{{ '%.2f'|format(total) }}" data-cod-fee="{{ '%.2f'|format(cod_fee) }}">{{ currency }} {{ "%.2f"|format(total) }}</strong></div>
+            <p>Final amount is calculated again from the product records on the server before payment. Currency display preferences do not change the amount charged.</p>
+            <a href="{{ url_for('cart') }}">← Return to cart</a>
+        </aside>
+    </div>
+</section>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const total = document.getElementById("checkout-grand-total");
+    const feeRow = document.getElementById("cod-fee-row");
+    const note = document.getElementById("payment-note");
+    const radios = document.querySelectorAll('input[name="payment_method"]');
+    if (!total) return;
+    function refreshTotal() {
+        const selected = document.querySelector('input[name="payment_method"]:checked');
+        const isCod = selected && selected.value === "cod";
+        const subtotal = Number(total.dataset.subtotal || 0);
+        const fee = Number(total.dataset.codFee || 14);
+        total.textContent = "{{ currency }} " + (subtotal + (isCod ? fee : 0)).toFixed(2);
+        feeRow.hidden = !isCod;
+        note.textContent = isCod
+            ? "Pay the order total in cash when it is delivered. The ₹14 COD handling fee is included in the amount."
+            : "Your payment details are entered on the secure payment provider page. Vellora does not store card or UPI credentials.";
+    }
+    radios.forEach(function (radio) { radio.addEventListener("change", refreshTotal); });
+    refreshTotal();
+});
+</script>
+{% endblock %}

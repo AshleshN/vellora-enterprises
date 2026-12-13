@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="form-card tilt">
+    <h2>Verify your email</h2>
+    <p>We sent a six-digit code to <strong>{{ email }}</strong>.</p>
+    <form method="POST" action="{{ url_for('verify_email') }}">
+        {{ csrf_token() }}
+        <input type="text" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="6-digit code" required>
+        <button type="submit">Verify email</button>
+    </form>
+    <form method="POST" action="{{ url_for('resend_verification') }}">
+        {{ csrf_token() }}
+        <button type="submit">Resend code</button>
+    </form>
+</div>
+{% endblock %}

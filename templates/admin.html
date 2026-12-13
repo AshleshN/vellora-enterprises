@@ -37,6 +37,35 @@
         </div>
     </div>
 
+
+    <div class="admin-card">
+        <h2>📬 Recent orders</h2>
+        {% if orders %}
+        <table>
+            <thead><tr><th>Order</th><th>Customer</th><th>Payment</th><th>Total</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody>
+            {% for order in orders %}
+            <tr>
+                <td>#{{ order.id }}<br><small>{{ order.created_at.strftime("%d %b %Y") }}</small></td>
+                <td>{{ order.buyer_name }}<br><small>{{ order.phone }}</small></td>
+                <td>{{ order.payment_method|upper }}</td>
+                <td>{{ order.currency }} {{ "%.2f"|format(order.total_amount) }}</td>
+                <td>{{ order.status|replace("_", " ")|title }}</td>
+                <td>
+                    {% if order.payment_method == "cod" and order.status == "cod_pending" %}
+                    <form method="POST" action="{{ url_for('admin_update_order', order_id=order.id, action='delivered') }}" class="inline-form">{{ csrf_token() }}<button type="submit">Mark delivered</button></form>
+                    <form method="POST" action="{{ url_for('admin_update_order', order_id=order.id, action='cancel') }}" class="inline-form" onsubmit="return confirm('Cancel this order and return reserved stock?');">{{ csrf_token() }}<button type="submit">Cancel order</button></form>
+                    {% else %}—{% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p>No orders have been placed yet.</p>
+        {% endif %}
+    </div>
+
     <!-- Users Table -->
     <div class="admin-card">
         <h2>👥 Registered Users</h2>
@@ -62,20 +91,12 @@
                     <td>{{ "⭐" if user.is_premium else "—" }}</td>
                     <td>{{ "🛡" if user.is_admin else "—" }}</td>
                     <td>
-                        <a href="{{ url_for('make_premium', user_id=user.id) }}">
-                            {{ "Revoke Premium" if user.is_premium else "Make Premium" }}
-                        </a>
+                        <form method="POST" action="{{ url_for('make_premium', user_id=user.id) }}" class="inline-form">{{ csrf_token() }}<button type="submit">{{ "Revoke Premium" if user.is_premium else "Make Premium" }}</button></form>
                         |
-                        <a href="{{ url_for('make_admin', user_id=user.id) }}">
-                            {{ "Revoke Admin" if user.is_admin else "Make Admin" }}
-                        </a>
+                        <form method="POST" action="{{ url_for('make_admin', user_id=user.id) }}" class="inline-form">{{ csrf_token() }}<button type="submit">{{ "Revoke Admin" if user.is_admin else "Make Admin" }}</button></form>
                         {% if user.id != current_user.id %}
                         |
-                        <a href="{{ url_for('delete_user', user_id=user.id) }}"
-                           onclick="return confirm('Permanently delete this user?');"
-                           style="color: #ff8a8a;">
-                            Delete
-                        </a>
+                        <form method="POST" action="{{ url_for('delete_user', user_id=user.id) }}" class="inline-form" onsubmit="return confirm('Permanently delete this user?');">{{ csrf_token() }}<button type="submit" style="color: #ff8a8a;">Delete</button></form>
                         {% endif %}
                     </td>
                 </tr>
@@ -93,6 +114,9 @@
                     <th>ID</th>
                     <th>Name</th>
                     <th>Price</th>
+                    <th>Sales type</th>
+                    <th>Category</th>
+                    <th>Active</th>
                     <th>Action</th>
                 </tr>
             </thead>
@@ -101,13 +125,12 @@
                 <tr>
                     <td>{{ product.id }}</td>
                     <td>{{ product.name }}</td>
-                    <td>${{ "%.2f"|format(product.price) }}</td>
+                    <td>{{ product.currency }} {{ "%.2f"|format(product.price) }}</td>
+                    <td>{{ product.sale_type }}</td>
+                    <td>{{ product.category }}</td>
+                    <td>{{ "Yes" if product.is_active else "No" }}</td>
                     <td>
-                        <a href="{{ url_for('delete_product', product_id=product.id) }}"
-                           onclick="return confirm('Delete this product?');"
-                           style="color: #ff8a8a;">
-                            Delete
-                        </a>
+                        <form method="POST" action="{{ url_for('delete_product', product_id=product.id) }}" class="inline-form" onsubmit="return confirm('Delete this product?');">{{ csrf_token() }}<button type="submit" style="color: #ff8a8a;">Delete</button></form>
                     </td>
                 </tr>
                 {% endfor %}
