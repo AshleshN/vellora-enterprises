@@ -147,6 +147,54 @@ class CheckoutFlowTests(unittest.TestCase):
         self.assertIn(b"Order history", response.data)
         self.assertIn(b"Cod Pending", response.data)
 
+    def test_admin_can_cancel_cod_order_and_restore_stock_only_once(self):
+        with app.app_context():
+            admin_user = db.session.get(User, self.user_id)
+            admin_user.is_admin = True
+            product = db.session.get(Product, self.product_id)
+            product.stock_quantity = 6
+            order = Order(
+                user_id=self.user_id, status="cod_pending", currency="INR", total_amount=265.0,
+                buyer_name="Checkout Test", phone="+919876543210",
+                address_line1="12 Example Road", city="Mangaluru", state="Karnataka",
+                postal_code="575001", country="IN", payment_method="cod", cod_fee=14.0
+            )
+            order.items.append(OrderItem(
+                product_id=self.product_id, product_name=product.name,
+                unit_price=125.50, quantity=2, currency="INR"
+            ))
+            db.session.add(order)
+            db.session.commit()
+            order_id = order.id
+        first = self.client.post("/admin/order/{}/cancel".format(order_id))
+        second = self.client.post("/admin/order/{}/cancel".format(order_id))
+        self.assertEqual(first.status_code, 302)
+        self.assertEqual(second.status_code, 302)
+        with app.app_context():
+            product = db.session.get(Product, self.product_id)
+            order = db.session.get(Order, order_id)
+            self.assertEqual(order.status, "cod_cancelled")
+            self.assertEqual(product.stock_quantity, 8)
+
+    def test_admin_can_mark_cod_order_delivered(self):
+        with app.app_context():
+            admin_user = db.session.get(User, self.user_id)
+            admin_user.is_admin = True
+            order = Order(
+                user_id=self.user_id, status="cod_pending", currency="INR", total_amount=265.0,
+                buyer_name="Checkout Test", phone="+919876543210",
+                address_line1="12 Example Road", city="Mangaluru", state="Karnataka",
+                postal_code="575001", country="IN", payment_method="cod", cod_fee=14.0
+            )
+            db.session.add(order)
+            db.session.commit()
+            order_id = order.id
+        response = self.client.post("/admin/order/{}/delivered".format(order_id))
+        self.assertEqual(response.status_code, 302)
+        with app.app_context():
+            order = db.session.get(Order, order_id)
+            self.assertEqual(order.status, "cod_delivered")
+
     def test_cod_is_rejected_for_non_inr_orders(self):
         with app.app_context():
             product = db.session.get(Product, self.product_id)
