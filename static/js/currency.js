@@ -1,16 +1,18 @@
-// Exchange rates relative to base currency (1 USD)
+// Exchange rates relative to USD. Refresh these rates before production use.
 const EXCHANGE_RATES = {
-    USD: { symbol: "$", rate: 1.0, locale: "en-US" },
-    EUR: { symbol: "€", rate: 0.86, locale: "de-DE" },
-    GBP: { symbol: "£", rate: 0.74, locale: "en-GB" },
-    INR: { symbol: "₹", rate: 94.50, locale: "en-IN" }
+    USD: { rate: 1.0, locale: "en-US" },
+    EUR: { rate: 0.86, locale: "de-DE" },
+    GBP: { rate: 0.74, locale: "en-GB" },
+    INR: { rate: 94.50, locale: "en-IN" }
 };
 
-function formatPrice(amountInUSD, targetCurrency) {
-    const config = EXCHANGE_RATES[targetCurrency] || EXCHANGE_RATES.USD;
-    const converted = amountInUSD * config.rate;
+function formatPrice(amount, sourceCurrency, targetCurrency) {
+    const source = EXCHANGE_RATES[sourceCurrency] || EXCHANGE_RATES.USD;
+    const target = EXCHANGE_RATES[targetCurrency] || EXCHANGE_RATES.USD;
+    const amountInUSD = amount / source.rate;
+    const converted = amountInUSD * target.rate;
 
-    return new Intl.NumberFormat(config.locale, {
+    return new Intl.NumberFormat(target.locale, {
         style: "currency",
         currency: targetCurrency,
         minimumFractionDigits: 2,
@@ -19,11 +21,11 @@ function formatPrice(amountInUSD, targetCurrency) {
 }
 
 function applyCurrency(currency) {
-    const priceElements = document.querySelectorAll(".money");
-    priceElements.forEach(el => {
-        const basePrice = parseFloat(el.getAttribute("data-base-price"));
-        if (!isNaN(basePrice)) {
-            el.textContent = formatPrice(basePrice, currency);
+    document.querySelectorAll(".money").forEach(el => {
+        const amount = parseFloat(el.getAttribute("data-base-price"));
+        const sourceCurrency = el.getAttribute("data-base-currency") || "USD";
+        if (!isNaN(amount)) {
+            el.textContent = formatPrice(amount, sourceCurrency, currency);
         }
     });
 }
@@ -34,13 +36,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (selector) {
         selector.value = savedCurrency;
-
-        selector.addEventListener("change", (e) => {
-            const selectedCurrency = e.target.value;
+        selector.addEventListener("change", event => {
+            const selectedCurrency = event.target.value;
             localStorage.setItem("vellora_currency", selectedCurrency);
             applyCurrency(selectedCurrency);
         });
     }
-
     applyCurrency(savedCurrency);
 });
