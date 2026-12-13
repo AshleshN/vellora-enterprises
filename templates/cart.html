@@ -37,15 +37,15 @@
 
                     <div class="cart-actions">
 
-                        <form method="POST" action="{{ url_for('decrease_cart', product_id=item.product.id) }}" class="inline-form">{{ csrf_token() }}<button type="submit" class="qty-btn">−</button></form>
+                        <form method="POST" action="{{ url_for('decrease_cart', product_id=item.product.id) }}" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="qty-btn">−</button></form>
 
                         <span class="qty-number">
                             {{ item.quantity }}
                         </span>
 
-                        <form method="POST" action="{{ url_for('increase_cart', product_id=item.product.id) }}" class="inline-form">{{ csrf_token() }}<button type="submit" class="qty-btn">+</button></form>
+                        <form method="POST" action="{{ url_for('increase_cart', product_id=item.product.id) }}" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="qty-btn">+</button></form>
 
-                        <form method="POST" action="{{ url_for('remove_from_cart', product_id=item.product.id) }}" class="inline-form">{{ csrf_token() }}<button type="submit" class="remove-btn">Remove</button></form>
+                        <form method="POST" action="{{ url_for('remove_from_cart', product_id=item.product.id) }}" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="remove-btn">Remove</button></form>
 
                     </div>
 

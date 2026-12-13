@@ -49,7 +49,7 @@
 
                 {% if product.sale_type == "direct" %}
                 <form method="POST" action="{{ url_for('add_to_cart', product_id=product.id) }}">
-                    {{ csrf_token() }}
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <button type="submit" class="cart-btn">🛒 Add to Cart</button>
                 </form>
                 {% else %}
