@@ -9,10 +9,9 @@ from config import Config
 from flask import request, redirect, url_for, flash, session, render_template
 from flask_login import login_required, current_user
 
-stripe.api_key = app.config["STRIPE_SECRET_KEY"]
-
 app = Flask(__name__)
 app.config.from_object(Config)
+stripe.api_key = app.config["STRIPE_SECRET_KEY"]
 
 db = SQLAlchemy(app)
 login_manager = LoginManager(app)
@@ -169,7 +168,7 @@ def create_checkout_session():
 
     if not cart_dict:
         flash("Your cart is empty.", "error")
-        return redirect(url_for("cart"))[cite: 1]
+        return redirect(url_for("cart"))
 
     line_items = []
 
@@ -180,8 +179,8 @@ def create_checkout_session():
                 "price_data": {
                     "currency": "usd",
                     "product_data": {
-                        "name": product.name,[cite: 1]
-                        "description": product.description or "Luxury Item",[cite: 1]
+                        "name": product.name,
+                        "description": product.description or "Luxury Item",
                         # Optional: pass product images if URLs are public HTTPS
                         # "images": [product.image] if product.image and product.image.startswith("https://") else []
                     },
@@ -196,14 +195,14 @@ def create_checkout_session():
             payment_method_types=["card"],
             line_items=line_items,
             mode="payment",
-            customer_email=current_user.email,[cite: 1]
+            customer_email=current_user.email,
             success_url=url_for("payment_success", _external=True) + "?session_id={CHECKOUT_SESSION_ID}",
             cancel_url=url_for("payment_cancel", _external=True),
         )
         return redirect(checkout_session.url, code=303)
     except Exception as e:
         flash(f"Payment initiation failed: {str(e)}", "error")
-        return redirect(url_for("cart"))[cite: 1]
+        return redirect(url_for("cart"))
 
 
 @app.route("/payment-success")
@@ -213,14 +212,14 @@ def payment_success():
     session.pop("cart", None)
     session.modified = True
     flash("Payment successful! Your order has been placed.", "success")
-    return render_template("home.html")[cite: 1]
+    return render_template("home.html")
 
 
 @app.route("/payment-cancel")
 @login_required
 def payment_cancel():
     flash("Payment was canceled. Your cart is saved.", "info")
-    return redirect(url_for("cart"))[cite: 1]
+    return redirect(url_for("cart"))
 
 # Authentication & Settings
 @app.route("/signup", methods=["GET", "POST"])
