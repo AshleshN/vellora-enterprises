@@ -35,7 +35,15 @@ Use a managed PostgreSQL database with persistent storage. Set `DATABASE_URL` an
 
 Deployments must run `flask --app app db upgrade` against the existing database before serving traffic. Configure automated database backups with the database provider, retain multiple restore points, and periodically test restoring a backup into a separate database. A backup is not proven until a restore has been tested.
 
-The application uses separate database rows for each user; one user's registration does not replace another user's record. Shopping carts are currently session-based and will be moved into user-linked database records during the commerce/data-model phase.
+The application uses separate database rows for each user; one user's registration does not replace another user's record. Shopping carts are stored as database rows linked to the signed-in user, so they persist across sessions and devices. Each cart item has a unique user/product pair.
+
+## Product and commerce data model
+
+Products now have an explicit sales type (`direct` or `affiliate`), currency, SKU, category, merchant, active status and optional stock quantity. Existing products with a retailer URL are migrated as affiliate products; other existing products remain direct-sale products. Existing prices retain their prior USD interpretation.
+
+Affiliate products link to an HTTPS retailer destination and are tracked as outbound clicks; they never enter Vellora's cart. Direct-sale products use the Vellora cart. The schema now includes order, order-item and payment-event records so future payment handling can be verified and made idempotent. Checkout remains disabled until that payment flow is implemented and tested.
+
+The currency selector currently uses static indicative exchange rates for display only; those rates are not live and must be replaced with a reliable rate source before relying on converted display prices.
 
 ## Current implementation notes
 
