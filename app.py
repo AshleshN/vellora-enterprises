@@ -1,12 +1,13 @@
 import os
+import json
 import stripe
-import smtplib
 import secrets
 import hashlib
 import hmac
+import urllib.request
+import urllib.error
 from datetime import datetime, timedelta
 from urllib.parse import urlparse
-from email.message import EmailMessage
 from functools import wraps
 from flask import Flask, render_template, redirect, url_for, request, flash, session, jsonify
 from flask_sqlalchemy import SQLAlchemy
@@ -183,34 +184,52 @@ def save_cart(cart):
 
 
 def send_verification_email(recipient, code):
-    server = app.config.get("MAIL_SERVER")
-    username = app.config.get("MAIL_USERNAME")
-    password = app.config.get("MAIL_PASSWORD")
-    sender = app.config.get("MAIL_DEFAULT_SENDER") or username
-    if not all([server, username, password, sender]):
-        raise RuntimeError("Email delivery is not configured yet.")
+    # Prefer a dedicated Resend API key. MAIL_PASSWORD is retained as a
+    # backwards-compatible fallback for the key already configured on Render.
+    api_key = app.config.get("RESEND_API_KEY") or app.config.get("MAIL_PASSWORD")
+    sender = app.config.get("MAIL_DEFAULT_SENDER") or "onboarding@resend.dev"
+    if not api_key:
+        raise RuntimeError("Resend API key is not configured.")
 
-    message = EmailMessage()
-    message["Subject"] = "Your Vellora verification code"
-    message["From"] = sender
-    message["To"] = recipient
-    message.set_content(
-        f"Your Vellora verification code is {code}. "
-        "It expires in 10 minutes. If you did not request this, ignore this email."
+    payload = {
+        "from": sender,
+        "to": [recipient],
+        "subject": "Your Vellora verification code",
+        "text": (
+            f"Your Vellora verification code is {code}. "
+            "It expires in 10 minutes. If you did not request this, ignore this email."
+        ),
+        "html": (
+            "<div style='font-family:Arial,sans-serif;max-width:480px;margin:auto'>"
+            "<h2>Your Vellora verification code</h2>"
+            f"<p style='font-size:28px;font-weight:700;letter-spacing:6px'>{code}</p>"
+            "<p>This code expires in 10 minutes. If you did not request it, ignore this email.</p>"
+            "</div>"
+        ),
+    }
+    request = urllib.request.Request(
+        "https://api.resend.com/emails",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+        },
+        method="POST",
     )
-    timeout = 15
-    if app.config.get("MAIL_USE_SSL"):
-        with smtplib.SMTP_SSL(server, app.config.get("MAIL_PORT", 465), timeout=timeout) as smtp:
-            smtp.login(username, password)
-            smtp.send_message(message)
-    else:
-        with smtplib.SMTP(server, app.config.get("MAIL_PORT", 587), timeout=timeout) as smtp:
-            smtp.ehlo()
-            if app.config.get("MAIL_USE_TLS", True):
-                smtp.starttls()
-                smtp.ehlo()
-            smtp.login(username, password)
-            smtp.send_message(message)
+    try:
+        with urllib.request.urlopen(request, timeout=15) as response:
+            result = json.loads(response.read().decode("utf-8"))
+            if not result.get("id"):
+                raise RuntimeError("Resend did not return an email ID.")
+            app.logger.info("Verification email accepted by Resend (id=%s)", result["id"])
+    except urllib.error.HTTPError as error:
+        details = error.read().decode("utf-8", errors="replace")
+        app.logger.error("Resend API returned HTTP %s: %s", error.code, details[:1000])
+        raise RuntimeError(f"Resend API rejected the verification email (HTTP {error.code}).") from error
+    except urllib.error.URLError as error:
+        app.logger.error("Could not connect to Resend API: %s", error.reason)
+        raise RuntimeError("Could not connect to the Resend API.") from error
 
 
 def verification_digest(code):
