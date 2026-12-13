@@ -31,6 +31,10 @@ class AuthenticationTests(unittest.TestCase):
 
     def tearDown(self):
         with app.app_context():
+            EmailVerification.query.filter_by(user_id=self.user_id).delete()
+            CartItem.query.filter_by(user_id=self.user_id).delete()
+            for product_id in [self.direct_product_id, self.affiliate_product_id]:
+                AffiliateClick.query.filter_by(product_id=product_id).delete()
             user = db.session.get(User, self.user_id)
             if user:
                 db.session.delete(user)
