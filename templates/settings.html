@@ -1,98 +1,116 @@
 {% extends "base.html" %}
 {% block content %}
+<section class="settings-shell">
+    <header class="settings-heading">
+        <div>
+            <span class="settings-eyebrow">YOUR VELLORA</span>
+            <h1>Account <em>settings</em></h1>
+            <p>Manage your profile, preferences and membership in one place.</p>
+        </div>
+        <div class="settings-avatar" aria-hidden="true">{{ (current_user.name or 'V')[:1]|upper }}</div>
+    </header>
 
-<div class="settings-page">
+    <div class="settings-layout">
+        <aside class="settings-rail">
+            <span class="settings-rail-label">ACCOUNT</span>
+            <a class="settings-rail-link active" href="#profile"><span>01</span> Profile details</a>
+            <a class="settings-rail-link" href="#preferences"><span>02</span> Preferences</a>
+            <a class="settings-rail-link" href="#membership"><span>03</span> Membership</a>
+            <a class="settings-rail-link" href="#session"><span>04</span> Session</a>
+            <div class="settings-rail-note">
+                <span class="settings-note-mark">V.</span>
+                <p>A considered experience, down to every detail.</p>
+            </div>
+        </aside>
 
-    <h1 class="settings-title">⚙️ Account Settings</h1>
+        <div class="settings-content">
+            <form method="POST" class="settings-panel" id="profile">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="settings-panel-heading">
+                    <div><span class="settings-section-index">01 / PROFILE</span><h2>Personal details</h2></div>
+                    <span class="settings-panel-mark">✳</span>
+                </div>
+                <p class="settings-panel-copy">The details associated with your Vellora account.</p>
 
-    <!-- Profile Card -->
+                <div class="settings-fields">
+                    <label class="settings-field">
+                        <span>Full name</span>
+                        <input type="text" name="name" value="{{ current_user.name }}" maxlength="120" required>
+                    </label>
+                    <label class="settings-field">
+                        <span>Email address</span>
+                        <input type="email" value="{{ current_user.email }}" readonly>
+                        <small>Your verified sign-in address.</small>
+                    </label>
+                    <label class="settings-field">
+                        <span>Contact number <i>Optional</i></span>
+                        <input type="tel" name="contact" value="{{ current_user.contact or '' }}" maxlength="20" placeholder="Add a contact number">
+                    </label>
+                </div>
 
-    <div class="settings-card">
+                <div class="settings-form-footer">
+                    <span>Changes are saved securely to your account.</span>
+                    <button type="submit" class="settings-save">Save changes <span>→</span></button>
+                </div>
+            </form>
 
-        <h2>👤 Profile</h2>
+            <section class="settings-panel" id="preferences">
+                <div class="settings-panel-heading">
+                    <div><span class="settings-section-index">02 / PREFERENCES</span><h2>Your experience</h2></div>
+                    <span class="settings-panel-mark">⌘</span>
+                </div>
+                <p class="settings-panel-copy">Choose the appearance you prefer while browsing Vellora.</p>
+                <form method="POST" class="settings-preference-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="name" value="{{ current_user.name }}">
+                    <input type="hidden" name="contact" value="{{ current_user.contact or '' }}">
+                    <label class="settings-field settings-theme-field">
+                        <span>Display preference</span>
+                        <select name="theme">
+                            <option value="light" {% if current_user.theme == "light" %}selected{% endif %}>Vellora light</option>
+                            <option value="dark" {% if current_user.theme == "dark" %}selected{% endif %}>Dark preference</option>
+                        </select>
+                    </label>
+                    <div class="settings-form-footer">
+                        <span>Your preference is saved to your profile.</span>
+                        <button type="submit" class="settings-save settings-save-secondary">Save preference <span>→</span></button>
+                    </div>
+                </form>
+            </section>
 
-        <form method="POST">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <section class="settings-panel settings-membership" id="membership">
+                <div class="settings-panel-heading">
+                    <div><span class="settings-section-index">03 / MEMBERSHIP</span><h2>Your Vellora plan</h2></div>
+                    <span class="settings-panel-mark">◇</span>
+                </div>
+                <div class="membership-row">
+                    <div class="membership-emblem">V</div>
+                    <div class="membership-copy">
+                        <strong>{% if current_user.is_premium %}Vellora Premium{% else %}Vellora Standard{% endif %}</strong>
+                        <span>{% if current_user.is_premium %}Your premium membership is active.{% else %}You're currently enjoying the standard experience.{% endif %}</span>
+                    </div>
+                    <span class="membership-status {% if current_user.is_premium %}is-premium{% endif %}">{% if current_user.is_premium %}PREMIUM{% else %}STANDARD{% endif %}</span>
+                </div>
+                {% if not current_user.is_premium %}
+                <a href="{{ url_for('upgrade') }}" class="settings-upgrade">Explore Premium <span>→</span></a>
+                {% endif %}
+            </section>
 
-            <label>Full Name</label>
-            <input type="text" name="name" value="{{ current_user.name }}">
-
-            <label>Email</label>
-            <input type="email" value="{{ current_user.email }}" readonly>
-
-            <label>Contact Number</label>
-            <input type="text" name="contact" value="{{ current_user.contact }}">
-
-            <label>Theme</label>
-
-            <select name="theme">
-
-                <option value="dark"
-                {% if current_user.theme=="dark" %}selected{% endif %}>
-                    Dark
-                </option>
-
-                <option value="light"
-                {% if current_user.theme=="light" %}selected{% endif %}>
-                    Light
-                </option>
-
-            </select>
-
-            <button type="submit">
-
-                Save Changes
-
-            </button>
-
-        </form>
-
+            <section class="settings-panel settings-session" id="session">
+                <div class="settings-panel-heading">
+                    <div><span class="settings-section-index">04 / SESSION</span><h2>Sign out</h2></div>
+                    <span class="settings-panel-mark">↗</span>
+                </div>
+                <div class="settings-session-row">
+                    <p>Finished browsing? You can securely sign out of this device.</p>
+                    <form method="POST" action="{{ url_for('logout') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="settings-logout">Log out</button>
+                    </form>
+                </div>
+            </section>
+            <p class="settings-footnote">VELLORA · THOUGHTFUL FINDS, BEAUTIFULLY PRESENTED</p>
+        </div>
     </div>
-
-    <!-- Premium -->
-
-    <div class="settings-card">
-
-        <h2>⭐ Premium</h2>
-
-        {% if current_user.is_premium %}
-
-            <p class="premium-active">
-                Premium Member ✅
-            </p>
-
-        {% else %}
-
-            <p>Current Plan : Free</p>
-
-            <a href="{{ url_for('upgrade') }}"
-               class="premium-btn">
-
-                Upgrade to Premium
-
-            </a>
-
-        {% endif %}
-
-    </div>
-
-    <!-- Logout -->
-
-    <div class="settings-card">
-
-        <h2>🚪 Account</h2>
-
-        <p>Want to leave for now?</p>
-
-        <a href="{{ url_for('logout') }}"
-           class="logout-btn">
-
-            Logout
-
-        </a>
-
-    </div>
-
-</div>
-
+</section>
 {% endblock %}
