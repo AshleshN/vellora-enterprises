@@ -41,7 +41,7 @@
         <a href="{{ url_for('orders') }}" class="{% if request.path == '/orders' %}active{% endif %}">My Orders</a>
         <form method="POST" action="{{ url_for('logout') }}" class="nav-logout-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="nav-logout">Log out</button></form>
         {% else %}
-        <a href="/login">Log in</a>
+        <a href="/login" class="{% if request.path == '/login' %}active{% endif %}">Log in</a>
         <a href="/signup" class="nav-signup">Sign up</a>
         {% endif %}
         <div class="currency-wrapper">
