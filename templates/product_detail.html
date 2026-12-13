@@ -43,10 +43,10 @@ Premium Choice
 
             <div class="product-buttons">
 
-                <a href="/add-to-cart/{{ product.id }}"
-                   class="cart-btn">
-                    🛒 Add to Cart
-                </a>
+                <form method="POST" action="{{ url_for('add_to_cart', product_id=product.id) }}">
+                    {{ csrf_token() }}
+                    <button type="submit" class="cart-btn">🛒 Add to Cart</button>
+                </form>
 
                 <a href="{{ product.affiliate_link }}"
                    target="_blank"
