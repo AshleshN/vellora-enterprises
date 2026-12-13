@@ -35,6 +35,7 @@ class CheckoutFlowTests(unittest.TestCase):
         with self.client.session_transaction() as session:
             session["_user_id"] = str(self.user_id)
             session["_fresh"] = True
+        self.client.get("/checkout")
 
     def tearDown(self):
         with app.app_context():
@@ -67,6 +68,8 @@ class CheckoutFlowTests(unittest.TestCase):
             "country": "IN",
             "payment_method": "upi",
         }
+        with self.client.session_transaction() as session:
+            data["checkout_token"] = session.get("checkout_token", "")
         data.update(extra)
         return data
 
@@ -115,6 +118,34 @@ class CheckoutFlowTests(unittest.TestCase):
         self.assertEqual(confirmation.status_code, 200)
         self.assertIn(b"Cash on Delivery order", confirmation.data)
         self.assertIn(b"265.00", confirmation.data)
+
+    def test_repeated_cod_submission_returns_existing_order_without_reserving_stock_twice(self):
+        app.config.update(STRIPE_SECRET_KEY=None, STRIPE_WEBHOOK_SECRET=None)
+        form = self.delivery_form(payment_method="cod")
+        first = self.client.post("/create-checkout-session", data=form)
+        second = self.client.post("/create-checkout-session", data=form)
+        self.assertEqual(first.status_code, 302)
+        self.assertEqual(second.status_code, 302)
+        self.assertEqual(first.headers["Location"], second.headers["Location"])
+        with app.app_context():
+            self.assertEqual(Order.query.filter_by(user_id=self.user_id).count(), 1)
+            product = db.session.get(Product, self.product_id)
+            self.assertEqual(product.stock_quantity, 6)
+
+    def test_customer_can_view_order_history(self):
+        with app.app_context():
+            order = Order(
+                user_id=self.user_id, status="cod_pending", currency="INR", total_amount=265.0,
+                buyer_name="Checkout Test", phone="+919876543210",
+                address_line1="12 Example Road", city="Mangaluru", state="Karnataka",
+                postal_code="575001", country="IN", payment_method="cod", cod_fee=14.0
+            )
+            db.session.add(order)
+            db.session.commit()
+        response = self.client.get("/orders")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"Order history", response.data)
+        self.assertIn(b"Cod Pending", response.data)
 
     def test_cod_is_rejected_for_non_inr_orders(self):
         with app.app_context():
