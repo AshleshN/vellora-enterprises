@@ -5,6 +5,7 @@ import secrets
 import hashlib
 import hmac
 from datetime import datetime, timedelta
+from urllib.parse import urlparse
 from email.message import EmailMessage
 from functools import wraps
 from flask import Flask, render_template, redirect, url_for, request, flash, session, jsonify
@@ -58,6 +59,20 @@ class Product(db.Model):
     image = db.Column(db.String(300))
     affiliate_link = db.Column(db.String(500))
     description = db.Column(db.Text)
+    sale_type = db.Column(db.String(20), nullable=False, default="direct", server_default="direct")
+    currency = db.Column(db.String(3), nullable=False, default="INR", server_default="INR")
+    sku = db.Column(db.String(80), unique=True)
+    category = db.Column(db.String(80), nullable=False, default="general", server_default="general")
+    merchant_name = db.Column(db.String(120))
+    is_active = db.Column(db.Boolean, nullable=False, default=True, server_default="1")
+    stock_quantity = db.Column(db.Integer)
+
+
+class AffiliateClick(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    product_id = db.Column(db.Integer, db.ForeignKey("product.id", ondelete="SET NULL"))
+    clicked_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    referrer_user_id = db.Column(db.Integer, db.ForeignKey("user.id", ondelete="SET NULL"))
 
 @login_manager.user_loader
 def load_user(user_id):
@@ -176,13 +191,13 @@ def home():
 
 @app.route("/shopping")
 def shopping():
-    products = Product.query.all()
+    products = Product.query.filter_by(is_active=True).order_by(Product.id.desc()).all()
     return render_template("shopping.html", products=products)
 
 @app.route("/product/<int:product_id>")
 def product_detail(product_id):
-    product = Product.query.get_or_404(product_id)
-    related_products = Product.query.filter(Product.id != product.id).limit(4).all()
+    product = Product.query.filter_by(id=product_id, is_active=True).first_or_404()
+    related_products = Product.query.filter(Product.id != product.id, Product.is_active.is_(True)).limit(4).all()
     return render_template("product_detail.html", product=product, related_products=related_products)
 
 @app.route("/premium")
@@ -206,7 +221,8 @@ def cart():
 
     for product_id_str, quantity in list(cart_dict.items()):
         product = db.session.get(Product, int(product_id_str))
-        if product:
+        if product and product.is_active and product.sale_type == "direct":
+            quantity = max(1, min(int(quantity), 99))
             subtotal = product.price * quantity
             total += subtotal
             cart_items.append({
@@ -223,9 +239,13 @@ def cart():
 @app.route("/add-to-cart/<int:product_id>", methods=["POST"])
 @login_required
 def add_to_cart(product_id):
+    product = Product.query.filter_by(id=product_id, is_active=True).first_or_404()
+    if product.sale_type != "direct":
+        flash("Affiliate products are purchased on the retailer's website.", "info")
+        return redirect(url_for("product_detail", product_id=product.id))
     cart_dict = get_cart()
     pid = str(product_id)
-    cart_dict[pid] = cart_dict.get(pid, 0) + 1
+    cart_dict[pid] = min(int(cart_dict.get(pid, 0)) + 1, 99)
     session["cart"] = cart_dict
     session.modified = True
     flash("Item added to cart", "success")
@@ -234,16 +254,18 @@ def add_to_cart(product_id):
 @app.route("/increase-cart/<int:product_id>", methods=["POST"])
 @login_required
 def increase_cart(product_id):
+    Product.query.filter_by(id=product_id, is_active=True, sale_type="direct").first_or_404()
     cart_dict = get_cart()
     pid = str(product_id)
     if pid in cart_dict:
-        cart_dict[pid] += 1
+        cart_dict[pid] = min(int(cart_dict[pid]) + 1, 99)
         session.modified = True
     return redirect(url_for("cart"))
 
 @app.route("/decrease-cart/<int:product_id>", methods=["POST"])
 @login_required
 def decrease_cart(product_id):
+    Product.query.filter_by(id=product_id, sale_type="direct").first_or_404()
     cart_dict = get_cart()
     pid = str(product_id)
     if pid in cart_dict:
@@ -256,11 +278,26 @@ def decrease_cart(product_id):
 @app.route("/remove-from-cart/<int:product_id>", methods=["POST"])
 @login_required
 def remove_from_cart(product_id):
+    Product.query.filter_by(id=product_id, sale_type="direct").first_or_404()
     cart_dict = get_cart()
     cart_dict.pop(str(product_id), None)
     session.modified = True
     flash("Item removed from cart", "info")
     return redirect(url_for("cart"))
+
+@app.route("/affiliate/<int:product_id>")
+def affiliate_redirect(product_id):
+    product = Product.query.filter_by(id=product_id, is_active=True, sale_type="affiliate").first_or_404()
+    target = (product.affiliate_link or "").strip()
+    parsed = urlparse(target)
+    if parsed.scheme not in {"https", "http"} or not parsed.netloc:
+        flash("This retailer link is not available right now.", "error")
+        return redirect(url_for("product_detail", product_id=product.id))
+    db.session.add(AffiliateClick(product_id=product.id,
+                                  referrer_user_id=current_user.id if current_user.is_authenticated else None))
+    db.session.commit()
+    return redirect(target)
+
 
 @app.route("/create-checkout-session", methods=["POST"])
 @login_required
@@ -467,12 +504,33 @@ def add_product():
         except ValueError:
             price_val = 0.0
 
+        sale_type = request.form.get("sale_type", "direct").strip().lower()
+        currency = request.form.get("currency", "INR").strip().upper()
+        affiliate_link = request.form.get("affiliate_link", "").strip()
+        parsed_link = urlparse(affiliate_link) if affiliate_link else None
+        name = request.form.get("name", "").strip()
+        category = request.form.get("category", "general").strip().lower() or "general"
+        if sale_type not in {"affiliate", "direct"} or currency not in {"INR", "USD", "EUR", "GBP"}:
+            flash("Choose a supported sales type and currency.", "error")
+            return redirect(url_for("add_product"))
+        if not name or price_val <= 0:
+            flash("Enter a product name and a price greater than zero.", "error")
+            return redirect(url_for("add_product"))
+        if sale_type == "affiliate" and (not parsed_link or parsed_link.scheme not in {"https", "http"} or not parsed_link.netloc):
+            flash("Affiliate products need a valid retailer URL.", "error")
+            return redirect(url_for("add_product"))
         new_product = Product(
-            name=request.form.get("name", "").strip(),
+            name=name,
             price=price_val,
             image=request.form.get("image", "").strip(),
-            affiliate_link=request.form.get("affiliate_link", "").strip(),
-            description=request.form.get("description", "").strip()
+            affiliate_link=affiliate_link if sale_type == "affiliate" else None,
+            description=request.form.get("description", "").strip(),
+            sale_type=sale_type,
+            currency=currency,
+            sku=request.form.get("sku", "").strip() or None,
+            category=category[:80],
+            merchant_name=request.form.get("merchant_name", "").strip() or None,
+            stock_quantity=(int(request.form.get("stock_quantity")) if sale_type == "direct" and request.form.get("stock_quantity", "").strip().isdigit() else None)
         )
         db.session.add(new_product)
         db.session.commit()
