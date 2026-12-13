@@ -33,6 +33,16 @@ def upgrade():
     indexes = {index["name"] for index in inspect(bind).get_indexes("product")}
     if "ix_product_sku_unique" not in indexes:
         op.create_index("ix_product_sku_unique", "product", ["sku"], unique=True)
+    if "cart_item" not in inspect(bind).get_table_names():
+        op.create_table(
+            "cart_item",
+            sa.Column("id", sa.Integer(), primary_key=True),
+            sa.Column("user_id", sa.Integer(), sa.ForeignKey("user.id", ondelete="CASCADE"), nullable=False),
+            sa.Column("product_id", sa.Integer(), sa.ForeignKey("product.id", ondelete="CASCADE"), nullable=False),
+            sa.Column("quantity", sa.Integer(), nullable=False, server_default="1"),
+            sa.UniqueConstraint("user_id", "product_id", name="uq_cart_user_product"),
+        )
+        op.create_index("ix_cart_item_user_id", "cart_item", ["user_id"])
     if "affiliate_click" not in inspect(bind).get_table_names():
         op.create_table(
             "affiliate_click",
