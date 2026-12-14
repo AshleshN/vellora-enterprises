@@ -37,7 +37,7 @@
 </style>
 <div class="product-editor">
   <header class="pe-head">
-    <div><p class="pe-kicker">Vellora · Catalogue</p><h1>Add a product</h1><p>Bring a new product into your storefront.</p></div>
+    <div><p class="pe-kicker">Vellora · Catalogue</p><h1>{{ "Edit product" if is_edit else "Add a product" }}</h1><p>{{ "Keep product details, stock and destination links up to date." if is_edit else "Bring a new product into your storefront." }}</p></div>
     <a class="pe-back" href="{{ url_for('admin_dashboard') }}">← Admin dashboard</a>
   </header>
   <form method="POST" class="pe-layout">
@@ -46,25 +46,25 @@
       <section class="pe-section">
         <div class="pe-section-title"><span class="pe-num">01</span><div><h2>Product details</h2><p>The essentials customers will see.</p></div></div>
         <div class="pe-grid">
-          <div class="pe-field wide"><label for="pe-name">Product name</label><input id="pe-name" type="text" name="name" placeholder="e.g. Signature wireless mouse" required></div>
-          <div class="pe-field"><label for="pe-price">Price / reference value</label><input id="pe-price" type="number" name="price" placeholder="0.00" min="0.01" step="0.01" required><small class="pe-hint">Affiliate reference values are internal only.</small></div>
-          <div class="pe-field"><label for="pe-currency">Currency</label><select id="pe-currency" name="currency" required><option value="INR">INR · ₹</option><option value="USD">USD · $</option><option value="EUR">EUR · €</option><option value="GBP">GBP · £</option></select></div>
-          <div class="pe-field"><label for="pe-category">Category</label><select id="pe-category" name="category"><option value="general">General</option><option value="phones">Phones</option><option value="laptops">Laptops</option><option value="audio">Audio</option><option value="wearables">Wearables</option><option value="gaming">Gaming</option></select></div>
-          <div class="pe-field"><label for="pe-sku">SKU <span style="font-weight:400;color:var(--muted-text,#777f75)">(optional)</span></label><input id="pe-sku" type="text" name="sku" placeholder="e.g. VEL-MOU-001"></div>
-          <div class="pe-field wide"><label for="pe-description">Description</label><textarea id="pe-description" name="description" placeholder="Write a concise description of the product..."></textarea></div>
+          <div class="pe-field wide"><label for="pe-name">Product name</label><input id="pe-name" type="text" name="name" placeholder="e.g. Signature wireless mouse" value="{{ product.name if product and product.name is not none else '' }}" required></div>
+          <div class="pe-field"><label for="pe-price">Price / reference value</label><input id="pe-price" type="number" name="price" placeholder="0.00" value="{{ product.price if product and product.price is not none else '' }}" min="0.01" step="0.01" required><small class="pe-hint">Affiliate reference values are internal only.</small></div>
+          <div class="pe-field"><label for="pe-currency">Currency</label><select id="pe-currency" name="currency" required><option value="INR" {% if product and product.currency == 'INR' %}selected{% endif %}>INR · ₹</option><option value="USD" {% if product and product.currency == 'USD' %}selected{% endif %}>USD · $</option><option value="EUR" {% if product and product.currency == 'EUR' %}selected{% endif %}>EUR · €</option><option value="GBP" {% if product and product.currency == 'GBP' %}selected{% endif %}>GBP · £</option></select></div>
+          <div class="pe-field"><label for="pe-category">Category</label><select id="pe-category" name="category"><option value="general" {% if product and product.category == 'general' %}selected{% endif %}>General</option><option value="phones" {% if product and product.category == 'phones' %}selected{% endif %}>Phones</option><option value="laptops" {% if product and product.category == 'laptops' %}selected{% endif %}>Laptops</option><option value="audio" {% if product and product.category == 'audio' %}selected{% endif %}>Audio</option><option value="wearables" {% if product and product.category == 'wearables' %}selected{% endif %}>Wearables</option><option value="gaming" {% if product and product.category == 'gaming' %}selected{% endif %}>Gaming</option></select></div>
+          <div class="pe-field"><label for="pe-sku">SKU <span style="font-weight:400;color:var(--muted-text,#777f75)">(optional)</span></label><input id="pe-sku" type="text" name="sku" placeholder="e.g. VEL-MOU-001" value="{{ product.sku if product and product.sku is not none else '' }}"></div>
+          <div class="pe-field wide"><label for="pe-description">Description</label><textarea id="pe-description" name="description" placeholder="Write a concise description of the product...">{{ product.description if product else '' }}</textarea></div>
         </div>
       </section>
       <section class="pe-section">
         <div class="pe-section-title"><span class="pe-num">02</span><div><h2>Sales & fulfilment</h2><p>Choose how this product is sold.</p></div></div>
         <div class="pe-grid">
-          <div class="pe-field"><label for="pe-type">Sales type</label><select id="pe-type" name="sale_type" required><option value="direct">Sold directly by Vellora</option><option value="affiliate">Affiliate product</option></select></div>
-          <div class="pe-field"><label for="pe-merchant">Retailer / merchant</label><input id="pe-merchant" type="text" name="merchant_name" placeholder="e.g. Amazon"></div>
-          <div class="pe-field"><label for="pe-stock">Stock quantity</label><input id="pe-stock" type="number" name="stock_quantity" placeholder="Leave blank if not applicable" min="0"></div>
-          <div class="pe-field"><label for="pe-image">Product image URL</label><input id="pe-image" type="url" name="image" placeholder="https://..."></div>
-          <div class="pe-field wide"><label for="pe-affiliate">Affiliate destination URL</label><input id="pe-affiliate" type="url" name="affiliate_link" placeholder="Paste the complete affiliate link"><small class="pe-hint">For Amazon, use the complete SiteStripe link generated by the eligible Associates account.</small></div>
+          <div class="pe-field"><label for="pe-type">Sales type</label><select id="pe-type" name="sale_type" required><option value="direct" {% if not product or product.sale_type == 'direct' %}selected{% endif %}>Sold directly by Vellora</option><option value="affiliate" {% if product and product.sale_type == 'affiliate' %}selected{% endif %}>Affiliate product</option></select></div>
+          <div class="pe-field"><label for="pe-merchant">Retailer / merchant</label><input id="pe-merchant" type="text" name="merchant_name" placeholder="e.g. Amazon" value="{{ product.merchant_name if product and product.merchant_name is not none else '' }}"></div>
+          <div class="pe-field"><label for="pe-stock">Stock quantity</label><input id="pe-stock" type="number" name="stock_quantity" placeholder="Leave blank if not applicable" value="{{ product.stock_quantity if product and product.stock_quantity is not none else '' }}" min="0"></div>
+          <div class="pe-field"><label for="pe-image">Product image URL</label><input id="pe-image" type="url" name="image" placeholder="https://..." value="{{ product.image if product and product.image is not none else '' }}"></div>
+          <div class="pe-field wide"><label for="pe-affiliate">Affiliate destination URL</label><input id="pe-affiliate" type="url" name="affiliate_link" placeholder="Paste the complete affiliate link" value="{{ product.affiliate_link if product and product.affiliate_link is not none else '' }}"><small class="pe-hint">For Amazon, use the complete SiteStripe link generated by the eligible Associates account.</small></div>
         </div>
       </section>
-      <div class="pe-actions"><a class="pe-cancel" href="{{ url_for('admin_dashboard') }}">Cancel</a><button class="pe-submit" type="submit">Publish product&nbsp; →</button></div>
+      <div class="pe-actions"><a class="pe-cancel" href="{{ url_for('admin_dashboard') }}">Cancel</a><button class="pe-submit" type="submit">{{ "Save changes" if is_edit else "Publish product" }}&nbsp; →</button></div>
     </main>
     <aside class="pe-aside">
       <div class="pe-aside-icon">✦</div><h3>Before you publish</h3><p>Check that the product information is accurate and the destination link leads to the right place.</p>
