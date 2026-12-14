@@ -5,6 +5,7 @@
         <p class="shop-kicker">THE VELLORA EDIT</p>
         <h1>Find your <em>everyday favourite.</em></h1>
         <p class="shop-lede">A considered collection of useful, beautiful things — selected to make everyday living feel a little more special.</p>
+        <p class="affiliate-disclosure">Some links may be affiliate links. Vellora may earn from qualifying purchases. As an Amazon Associate, the account holder earns from qualifying purchases.</p>
         <div class="shop-meta"><span>Thoughtful picks</span><span class="meta-dot">•</span><span>Made for your everyday</span></div>
     </header>
 
@@ -40,9 +41,13 @@
             <div class="product-info">
                 <div class="product-card-topline"><span class="product-type">{{ "Partner pick" if product.sale_type == "affiliate" else "Vellora selection" }}</span><span class="product-category-label">{{ product.category|replace('_',' ')|title }}</span></div>
                 <h3>{{ product.name }}</h3>
+                {% if product.sale_type == "direct" %}
                 <p class="price">{{ product.currency }} {{ "%.2f"|format(product.price) }}</p>
+                {% else %}
+                <p class="price affiliate-price-note">Check retailer for latest price</p>
+                {% endif %}
                 <p class="description">{{ product.description or "A thoughtful pick for your everyday." }}</p>
-                <a href="{{ url_for('product_detail', product_id=product.id) }}" class="buy-btn">Explore item <span aria-hidden="true">↗</span></a>
+                <a href="{{ url_for('product_detail', product_id=product.id) }}" class="buy-btn">{% if product.sale_type == "affiliate" %}Check retailer price{% else %}Explore item{% endif %} <span aria-hidden="true">↗</span></a>
             </div>
         </article>
         {% else %}
