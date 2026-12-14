@@ -1,4 +1,6 @@
 {% extends "base.html" %}
+{% block title %}{{ product.name }} | Vellora{% endblock %}
+{% block meta_description %}{{ (product.description or (product.name ~ " — a thoughtful find from Vellora."))|striptags|truncate(155, True, "…") }}{% endblock %}
 {% block content %}
 
 <div class="product-badge">
