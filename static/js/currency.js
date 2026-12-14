@@ -1,46 +1,53 @@
-// Exchange rates relative to USD. Refresh these rates before production use.
-const EXCHANGE_RATES = {
-    USD: { rate: 1.0, locale: "en-US" },
-    EUR: { rate: 0.86, locale: "de-DE" },
-    GBP: { rate: 0.74, locale: "en-GB" },
-    INR: { rate: 94.50, locale: "en-IN" }
-};
+/* Live display-only currency conversion. Checkout totals always use the product's stored currency. */
+const CURRENCY_LOCALES = { USD: "en-US", EUR: "de-DE", GBP: "en-GB", INR: "en-IN" };
+let liveRates = null;
 
 function formatPrice(amount, sourceCurrency, targetCurrency) {
-    const source = EXCHANGE_RATES[sourceCurrency] || EXCHANGE_RATES.USD;
-    const target = EXCHANGE_RATES[targetCurrency] || EXCHANGE_RATES.USD;
-    const amountInUSD = amount / source.rate;
-    const converted = amountInUSD * target.rate;
-
-    return new Intl.NumberFormat(target.locale, {
-        style: "currency",
-        currency: targetCurrency,
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2
+    if (!liveRates || !liveRates[sourceCurrency] || !liveRates[targetCurrency]) {
+        return new Intl.NumberFormat(CURRENCY_LOCALES[sourceCurrency] || "en-US", {
+            style: "currency", currency: sourceCurrency
+        }).format(amount);
+    }
+    const converted = (amount / liveRates[sourceCurrency]) * liveRates[targetCurrency];
+    return new Intl.NumberFormat(CURRENCY_LOCALES[targetCurrency] || "en-US", {
+        style: "currency", currency: targetCurrency,
+        minimumFractionDigits: 2, maximumFractionDigits: 2
     }).format(converted);
 }
 
 function applyCurrency(currency) {
     document.querySelectorAll(".money").forEach(el => {
-        const amount = parseFloat(el.getAttribute("data-base-price"));
-        const sourceCurrency = el.getAttribute("data-base-currency") || "USD";
-        if (!isNaN(amount)) {
-            el.textContent = formatPrice(amount, sourceCurrency, currency);
+        const amount = Number(el.dataset.basePrice);
+        const source = el.dataset.baseCurrency || "USD";
+        if (Number.isFinite(amount)) {
+            el.textContent = formatPrice(amount, source, currency);
+            el.title = liveRates ? "Indicative converted display price. Checkout uses the original listed currency." :
+                "Live exchange rates are unavailable; showing the original listed currency.";
         }
     });
 }
 
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
     const selector = document.getElementById("currencySelector");
-    const savedCurrency = localStorage.getItem("vellora_currency") || "USD";
-
+    const supported = ["USD", "EUR", "GBP", "INR"];
+    let selected = localStorage.getItem("vellora_currency") || "INR";
+    if (!supported.includes(selected)) selected = "INR";
     if (selector) {
-        selector.value = savedCurrency;
+        selector.value = selected;
         selector.addEventListener("change", event => {
-            const selectedCurrency = event.target.value;
-            localStorage.setItem("vellora_currency", selectedCurrency);
-            applyCurrency(selectedCurrency);
+            selected = event.target.value;
+            localStorage.setItem("vellora_currency", selected);
+            applyCurrency(selected);
         });
     }
-    applyCurrency(savedCurrency);
+    try {
+        const response = await fetch("/api/exchange-rates", { headers: { Accept: "application/json" } });
+        if (!response.ok) throw new Error("Rates unavailable");
+        const payload = await response.json();
+        liveRates = payload.rates || null;
+        if (!liveRates) throw new Error("Invalid rates payload");
+    } catch (error) {
+        console.warn("Vellora currency conversion is unavailable; original prices remain visible.", error);
+    }
+    applyCurrency(selected);
 });
