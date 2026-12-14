@@ -4,8 +4,18 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#f7f6f1">
-    <meta name="description" content="Vellora — thoughtful finds, beautifully presented.">
-    <title>Vellora | Thoughtful Finds, Beautifully Presented</title>
+    <meta name="description" content="{% block meta_description %}Vellora — thoughtful finds, beautifully presented. Discover a considered collection for everyday living.{% endblock %}">
+    <meta name="robots" content="index,follow">
+    <link rel="canonical" href="{{ request.base_url }}">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Vellora">
+    <meta property="og:title" content="{% block og_title %}{{ self.title()|striptags }}{% endblock %}">
+    <meta property="og:description" content="{{ self.meta_description()|striptags }}">
+    <meta property="og:url" content="{{ request.base_url }}">
+    <meta name="twitter:card" content="summary">
+    <title>{% block title %}Vellora | Thoughtful Finds, Beautifully Presented{% endblock %}</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='image/brand/favicon.svg') }}">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='image/brand/vellora-mark.svg') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/navbar.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}">
@@ -20,13 +30,14 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/cart.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/premium.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/vellora-dark.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/brand.css') }}">
     <script defer src="{{ url_for('static', filename='js/ui.js') }}"></script>
     <script defer src="{{ url_for('static', filename='js/currency.js') }}"></script>
 </head>
 <body class="{{ current_user.theme if current_user.is_authenticated else 'light' }}">
 <div class="bg-animation" aria-hidden="true"></div>
 <nav class="navbar" aria-label="Main navigation">
-    <a href="/" class="logo" aria-label="Vellora home"><span>VELLORA</span></a>
+    <a href="/" class="logo vellora-brand" aria-label="Vellora home"><img src="{{ url_for('static', filename='image/brand/vellora-mark.svg') }}" alt=""><span>VELLORA</span></a>
     <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation menu" aria-expanded="false">
         <span class="hamburger-bar"></span><span class="hamburger-bar"></span><span class="hamburger-bar"></span>
     </button>
@@ -62,6 +73,15 @@
     {% endif %}
 {% endwith %}
 <main class="page">{% block content %}{% endblock %}</main>
+<footer class="site-footer">
+    <div class="site-footer-inner">
+        <div class="site-footer-brand"><a href="/" class="footer-wordmark">VELLORA</a><p>Thoughtful finds, beautifully presented.</p><small>Curated with care. Chosen for everyday living.</small></div>
+        <div class="site-footer-column"><span>EXPLORE</span><a href="{{ url_for('about') }}">Our story</a><a href="{{ url_for('shopping') }}">The collection</a><a href="{{ url_for('premium') }}">Vellora Premium</a></div>
+        <div class="site-footer-column"><span>HELP & INFORMATION</span><a href="{{ url_for('contact') }}">Contact</a><a href="{{ url_for('policy_page', slug='shipping') }}">Shipping</a><a href="{{ url_for('policy_page', slug='returns') }}">Returns & refunds</a></div>
+        <div class="site-footer-column"><span>LEGAL</span><a href="{{ url_for('policy_page', slug='privacy') }}">Privacy</a><a href="{{ url_for('policy_page', slug='terms') }}">Terms</a></div>
+    </div>
+    <div class="site-footer-bottom"><span>© {{ now_year if now_year is defined else 2026 }} Vellora. All rights reserved.</span><span>Thoughtfully considered.</span></div>
+</footer>
 <div id="toast-container" aria-live="polite">
 {% with messages = get_flashed_messages(with_categories=true) %}
     {% for category, message in messages %}<div class="toast {{ category }}">{{ message }}</div>{% endfor %}
