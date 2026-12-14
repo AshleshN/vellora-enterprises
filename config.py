@@ -49,6 +49,9 @@ class Config:
     # for deployments that still store the Resend key under the old name.
     RESEND_API_KEY = os.environ.get("RESEND_API_KEY") or os.environ.get("MAIL_PASSWORD")
     MAIL_DEFAULT_SENDER = os.environ.get("MAIL_DEFAULT_SENDER") or "onboarding@resend.dev"
+    TRANSACTIONAL_EMAIL_FROM = os.environ.get("TRANSACTIONAL_EMAIL_FROM")
+    PUBLIC_SITE_URL = os.environ.get("PUBLIC_SITE_URL", "").rstrip("/")
+    BRAND_NAME = os.environ.get("BRAND_NAME", "Vellora")
     EMAIL_VERIFICATION_TTL_MINUTES = int(os.environ.get("EMAIL_VERIFICATION_TTL_MINUTES", "10"))
     INITIAL_ADMIN_EMAIL = os.environ.get("INITIAL_ADMIN_EMAIL", "").strip().lower()
     WTF_CSRF_TIME_LIMIT = 3600
