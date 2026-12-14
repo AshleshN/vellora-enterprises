@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% if policy == 'privacy' %}{% set heading = 'Privacy policy' %}{% set description = 'How Vellora collects, uses and protects information.' %}
+{% elif policy == 'terms' %}{% set heading = 'Terms & conditions' %}{% set description = 'The terms that apply when you use Vellora.' %}
+{% elif policy == 'shipping' %}{% set heading = 'Shipping information' %}{% set description = 'How delivery works for products sold directly by Vellora.' %}
+{% else %}{% set heading = 'Returns, refunds & cancellations' %}{% set description = 'Information about order changes and after-sales support.' %}{% endif %}
+{% block title %}{{ heading }} | Vellora{% endblock %}
+{% block meta_description %}{{ description }}{% endblock %}
+{% block content %}
+<section class="editorial-page policy-page">
+  <header class="editorial-simple-head"><p class="editorial-kicker">VELLORA / INFORMATION</p><h1>{{ heading }}</h1><p>{{ description }}</p><small>Last reviewed: 14 December 2026</small></header>
+  <article class="policy-content">
+  {% if policy == 'privacy' %}
+    <h2>1. Information we collect</h2><p>When you create an account, Vellora collects the name, email address and account credentials you provide. If you place a direct-sale order, we also collect the delivery name, phone number and address needed to process that order. Contact-form messages and support correspondence are retained so the team can respond.</p>
+    <h2>2. How information is used</h2><p>Information is used to operate accounts, verify email addresses, maintain shopping carts, process orders, provide customer support, prevent misuse and maintain the security of the service. We do not ask for or store full payment-card credentials; payment details are handled by the payment provider.</p>
+    <h2>3. Service providers</h2><p>Vellora uses hosting and database infrastructure, email delivery services and payment processors to operate relevant features. These providers process information needed to perform their services under their own terms and privacy practices.</p>
+    <h2>4. Affiliate links</h2><p>When you follow an affiliate link, you leave Vellora and visit the retailer. The retailer's privacy policy and terms apply to activity on its website. The retailer may use cookies or other tracking methods to attribute a qualifying purchase.</p>
+    <h2>5. Cookies and account security</h2><p>Vellora uses essential session cookies to support sign-in, security and shopping functionality. Keep your password private and contact us if you believe your account has been accessed without permission.</p>
+    <h2>6. Retention and your choices</h2><p>We retain account, order and support records for as long as reasonably needed to operate the service, meet applicable obligations and resolve disputes. You can contact Vellora to ask about access or correction of your information, subject to applicable law and record-retention requirements.</p>
+    <h2>7. Contact</h2><p>Use the <a href="{{ url_for('contact') }}">contact page</a> for privacy questions or requests.</p>
+  {% elif policy == 'terms' %}
+    <h2>1. Using Vellora</h2><p>By using this website, you agree to use it lawfully, provide accurate account information and keep your login credentials secure. We may update the website, catalogue and these terms as the service develops.</p>
+    <h2>2. Product listings and sellers</h2><p>Each listing identifies whether an item is sold directly by Vellora or is an affiliate/partner recommendation. Direct-sale purchases are placed through Vellora checkout. Affiliate purchases are completed on the retailer's website, where the retailer's terms, final price, stock, payment, delivery and returns rules apply.</p>
+    <h2>3. Prices and availability</h2><p>Direct-sale prices are shown in the product's listed currency. Currency conversion, where displayed, is indicative only and does not change the checkout amount. Affiliate prices and availability are determined by the retailer and may change without notice.</p>
+    <h2>4. Orders and payments</h2><p>An order request is subject to availability and confirmation. Online payments are processed by the payment provider. A payment is treated as confirmed only after the provider's verified notification is received. Premium membership activation is not available until its separate payment flow is introduced.</p>
+    <h2>5. Intellectual property and acceptable use</h2><p>Vellora's original brand identity, text and website presentation may not be copied or misused. Do not attempt to disrupt the service, access restricted areas or submit unlawful, misleading or harmful content.</p>
+    <h2>6. Third-party websites</h2><p>Vellora may link to external retailers and service providers. We do not control their websites, policies, products or fulfilment and are not responsible for their independent operations.</p>
+    <h2>7. Contact</h2><p>Questions about these terms can be sent through the <a href="{{ url_for('contact') }}">contact page</a>.</p>
+  {% elif policy == 'shipping' %}
+    <h2>Direct-sale orders</h2><p>Shipping arrangements, delivery coverage, charges and estimated delivery windows must be displayed and confirmed for the specific product or at checkout before an order is accepted. Vellora has not published a universal delivery-time promise. If an order page does not show a clear delivery arrangement, contact support before placing the order.</p>
+    <h2>Affiliate orders</h2><p>For affiliate products, the purchase takes place with the named retailer. The retailer controls shipping methods, delivery estimates, charges, tracking and fulfilment. Please review the retailer's checkout details before completing the purchase.</p>
+    <h2>Need help?</h2><p>Use the <a href="{{ url_for('contact') }}">contact page</a> and include your Vellora order number where applicable.</p>
+  {% else %}
+    <h2>Direct-sale orders</h2><p>Cancellation, return and refund eligibility depends on the product and the order's fulfilment status, as well as applicable consumer law. The applicable terms must be confirmed for the specific item before purchase. Vellora has not published a universal return window or blanket free-return promise. Contact support promptly if you need to request a change or report an issue.</p>
+    <h2>Affiliate orders</h2><p>Affiliate purchases are made with the retailer. The retailer's cancellation, return, exchange and refund policy applies. Vellora cannot approve or issue a retailer's refund.</p>
+    <h2>How to contact us</h2><p>Send your order number, the item concerned and a short explanation through the <a href="{{ url_for('contact') }}">contact page</a>. Do not send payment-card details or account passwords.</p>
+  {% endif %}
+  <p class="policy-note">These pages provide general website information and are not a substitute for legal advice. Vellora should obtain a jurisdiction-specific legal review and confirm its operating, shipping and returns arrangements before accepting public orders.</p>
+  </article>
+</section>
+{% endblock %}
