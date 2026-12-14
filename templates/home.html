@@ -1,163 +1,65 @@
 {% extends "base.html" %}
 {% block content %}
-
-<section class="hero">
-
-    <div class="hero-card glass">
-
-        <h1 class="hero-title">
-            VELLORA
-        </h1>
-
-        <h2 class="hero-subtitle">
-            Luxury Commerce.<br>
-            Crafted for Tomorrow.
-        </h2>
-
-        <p class="hero-text">
-
-            Discover premium products through an
-            experience designed with elegance,
-            innovation and performance.
-
-        </p>
-
-        <a href="/shopping" class="btn-premium hero-btn">
-
-            Explore Products →
-
-        </a>
-             
-    </div>
-    <div class="scroll-indicator">
-
-↓
-
-    </div>
-
-</section>
-
-<section class="features">
-
-    <h2 class="section-title">
-        Why Choose Vellora?
-    </h2>
-    
-    <div class="feature-grid">
-
-        <div class="feature-card">
-            <div class="feature-icon">⚡</div>
-
-            <h3>Lightning Fast</h3>
-
-            <p>
-                Browse premium products with a smooth and modern shopping experience.
-            </p>
+<div class="vellora-home">
+    <section class="vh-hero">
+        <div class="vh-hero-copy">
+            <span class="vh-eyebrow"><span></span> THE ART OF THE EVERYDAY</span>
+            <h1>Thoughtful finds.<br><em>Beautifully</em> chosen.</h1>
+            <p class="vh-lede">A considered collection of pieces that bring a little more intention to the way you live, work and unwind.</p>
+            <div class="vh-actions">
+                <a class="vh-button" href="/shopping">Explore the collection <span>↗</span></a>
+                <a class="vh-text-link" href="#our-edit">Discover Vellora</a>
+            </div>
+            <div class="vh-proof"><span class="vh-proof-line"></span><span>CURATED WITH INTENTION</span><span class="vh-proof-dot">·</span><span>MADE FOR YOUR MOMENTS</span></div>
         </div>
-
-        <div class="feature-card">
-            <div class="feature-icon">🔒</div>
-
-            <h3>Secure Shopping</h3>
-
-            <p>
-                Your account and purchases are protected with trusted technologies.
-            </p>
+        <div class="vh-hero-art" aria-label="A curated still life of everyday design objects">
+            <div class="vh-art-wash"></div>
+            <div class="vh-art-note"><span>01 / THE VELLORA EDIT</span><b>Less, but<br>considered.</b></div>
+            <div class="vh-art-main"><img src="https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=1100&q=85" alt="Minimal watch photographed in warm natural light"></div>
+            <div class="vh-art-small"><img src="https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=600&q=85" alt="Minimal headphones"></div>
+            <div class="vh-art-caption"><span>OBJECTS WITH PURPOSE</span><span>EST. 2026</span></div>
+            <div class="vh-art-index">V.</div>
         </div>
-
-        <div class="feature-card">
-            <div class="feature-icon">💎</div>
-
-            <h3>Premium Experience</h3>
-
-            <p>
-                Designed with elegance to make every visit enjoyable.
-            </p>
-        </div>
-    </div>
-    
-    <section class="promise">
-
-    <div class="promise-card">
-
-        <h2 class="section-title">
-            The Vellora Promise
-        </h2>
-
-        <p class="promise-text">
-
-            At Vellora, we believe technology should feel effortless,
-            elegant, and trustworthy.
-
-            Every feature we build, every product we showcase, and every
-            experience we create is designed with one purpose:
-
-            <strong>Delivering a premium digital experience that people genuinely enjoy using.</strong>
-
-        </p>
-
-    </div>
-
+        <a class="vh-scroll" href="#our-edit" aria-label="Scroll to discover"><span></span> SCROLL TO DISCOVER</a>
     </section>
 
-    <section class="values">
-
-    <h2 class="section-title">Our Core Values</h2>
-
-    <div class="value-grid">
-
-        <div class="value-card">
-            <h3>🚀 Innovation</h3>
-            <p>Always improving through thoughtful technology.</p>
+    <section class="vh-intro" id="our-edit">
+        <div class="vh-section-label"><span>01</span> A DIFFERENT KIND OF DISCOVERY</div>
+        <div class="vh-intro-grid">
+            <h2>Good things<br>deserve <em>good design.</em></h2>
+            <div><p>Vellora is a space for discovering useful, well-considered products without the noise. We bring together things worth a closer look — with a shopping experience that feels as thoughtful as the finds themselves.</p><a class="vh-underlink" href="/shopping">Step inside the collection <span>↗</span></a></div>
         </div>
-
-        <div class="value-card">
-            <h3>🔒 Trust</h3>
-            <p>Your security and confidence always come first.</p>
-        </div>
-
-        <div class="value-card">
-            <h3>💎 Quality</h3>
-            <p>Every detail is designed with care and precision.</p>
-        </div>
-
-        <div class="value-card">
-            <h3>✨ Simplicity</h3>
-            <p>Clean experiences that are easy to use.</p>
-        </div>
-
-    </div>
-
     </section>
 
-</section>
+    <section class="vh-categories">
+        <div class="vh-section-head"><div><div class="vh-section-label"><span>02</span> EXPLORE BY MOOD</div><h2>Find your kind of <em>everyday.</em></h2></div><a class="vh-underlink" href="/shopping">View all products <span>↗</span></a></div>
+        <div class="vh-category-grid">
+            <a class="vh-category vh-category-tech" href="/shopping"><img src="https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?auto=format&fit=crop&w=1000&q=85" alt="Classic camera on a neutral background"><span class="vh-category-number">01 / THE DETAILS</span><span class="vh-category-bottom"><b>Everyday tech</b><i>Explore collection ↗</i></span></a>
+            <a class="vh-category vh-category-living" href="/shopping"><img src="https://images.unsplash.com/photo-1494438639946-1ebd1d20bf85?auto=format&fit=crop&w=1000&q=85" alt="Warm, minimal living space"><span class="vh-category-number">02 / THE ATMOSPHERE</span><span class="vh-category-bottom"><b>Living, thoughtfully</b><i>Explore collection ↗</i></span></a>
+            <a class="vh-category vh-category-style" href="/shopping"><img src="https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=1000&q=85" alt="Minimal contemporary fashion styling"><span class="vh-category-number">03 / THE EXPRESSION</span><span class="vh-category-bottom"><b>Personal style</b><i>Explore collection ↗</i></span></a>
+        </div>
+    </section>
 
-<footer class="footer">
+    <section class="vh-manifesto">
+        <div class="vh-manifesto-mark">V.</div>
+        <div class="vh-section-label"><span>03</span> THE VELLORA POINT OF VIEW</div>
+        <h2>Not more things.<br><em>Better choices.</em></h2>
+        <p>We believe the best experiences are rarely the loudest. They are clear, considered and quietly memorable. That is the standard we want every corner of Vellora to live up to.</p>
+        <a class="vh-button vh-button-light" href="/shopping">Find something worth keeping <span>↗</span></a>
+    </section>
 
-    <h2>VELLORA</h2>
+    <section class="vh-values">
+        <div class="vh-section-label"><span>04</span> WHAT MATTERS TO US</div>
+        <div class="vh-values-grid">
+            <article><span>01</span><h3>Considered curation</h3><p>Useful finds, selected with care and presented with clarity.</p></article>
+            <article><span>02</span><h3>Honest discovery</h3><p>Clear product information and transparent shopping journeys.</p></article>
+            <article><span>03</span><h3>Quietly distinctive</h3><p>A calm, intuitive experience where the details matter.</p></article>
+        </div>
+    </section>
 
-    <p>
-        Luxury Commerce. Crafted for Tomorrow.
-    </p>
-
-    <div class="footer-links">
-
-        <a href="/">Home</a>
-
-        <a href="/shopping">Shopping</a>
-
-        <a href="/premium">Premium</a>
-
-        <a href="/settings">Settings</a>
-
-    </div>
-
-    <p class="copyright">
-
-        © 2026 Vellora. All Rights Reserved.
-
-    </p>
-
-</footer>
-
+    <footer class="vh-footer">
+        <div class="vh-footer-top"><div><a class="vh-footer-logo" href="/">VELLORA<span>®</span></a><p>Thoughtful finds, beautifully presented.</p></div><div class="vh-footer-links"><a href="/">Home</a><a href="/shopping">Shop</a><a href="/premium">Premium</a><a href="/settings">Account</a></div><a class="vh-back-top" href="#">BACK TO TOP ↑</a></div>
+        <div class="vh-footer-bottom"><span>© 2026 Vellora. All rights reserved.</span><span>MADE FOR THE EVERYDAY, ELEVATED.</span></div>
+    </footer>
+</div>
 {% endblock %}
