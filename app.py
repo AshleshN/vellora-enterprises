@@ -1,5 +1,8 @@
 import os
 import json
+import time
+import html
+import urllib.request
 import stripe
 import secrets
 import hashlib
@@ -8,7 +11,7 @@ import resend
 from datetime import datetime, timedelta
 from urllib.parse import urlparse
 from functools import wraps
-from flask import Flask, render_template, redirect, url_for, request, flash, session, jsonify
+from flask import Flask, render_template, redirect, url_for, request, flash, session, jsonify, Response
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager, UserMixin, login_user, login_required, logout_user, current_user
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -127,6 +130,16 @@ class PaymentEvent(db.Model):
     processed_at = db.Column(db.DateTime)
     order_id = db.Column(db.Integer, db.ForeignKey("order.id", ondelete="SET NULL"))
 
+
+class ContactMessage(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(120), nullable=False)
+    email = db.Column(db.String(120), nullable=False)
+    subject = db.Column(db.String(160), nullable=False)
+    message = db.Column(db.Text, nullable=False)
+    is_resolved = db.Column(db.Boolean, nullable=False, default=False, server_default="0")
+    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+
 @login_manager.user_loader
 def load_user(user_id):
     return db.session.get(User, int(user_id))
@@ -180,6 +193,39 @@ def save_cart(cart):
     else:
         session["cart"] = cart
         session.modified = True
+
+
+def send_transactional_email(recipient, subject, text_body, html_body):
+    sender = app.config.get("TRANSACTIONAL_EMAIL_FROM")
+    if not app.config.get("RESEND_API_KEY") or not sender:
+        app.logger.info("Transactional email skipped: configure RESEND_API_KEY and TRANSACTIONAL_EMAIL_FROM.")
+        return False
+    try:
+        resend.api_key = app.config["RESEND_API_KEY"]
+        result = resend.Emails.send({"from": sender, "to": [recipient], "subject": subject,
+                                     "text": text_body, "html": html_body})
+        email_id = result.get("id") if isinstance(result, dict) else getattr(result, "id", None)
+        if not email_id:
+            raise RuntimeError("Email provider did not return an ID.")
+        return True
+    except Exception:
+        app.logger.exception("Transactional email delivery failed")
+        return False
+
+
+def notify_order_status(order, status_label):
+    user = db.session.get(User, order.user_id)
+    if not user:
+        return
+    greeting = html.escape(order.buyer_name or user.name)
+    subject = f"Vellora order #{order.id}: {status_label}"
+    body = (f"Hello {order.buyer_name or user.name}, your Vellora order #{order.id} is now "
+            f"{status_label.lower()}. Order total: {order.currency} {order.total_amount:.2f}.")
+    markup = (f"<p>Hello {greeting},</p><p>Your Vellora order <strong>#{order.id}</strong> is now "
+              f"<strong>{html.escape(status_label.lower())}</strong>.</p>"
+              f"<p>Order total: {html.escape(order.currency)} {order.total_amount:.2f}</p>"
+              "<p>Thank you for choosing Vellora.</p>")
+    send_transactional_email(user.email, subject, body, markup)
 
 
 def send_verification_email(recipient, code):
@@ -275,6 +321,86 @@ def health():
 @app.route("/")
 def home():
     return render_template("home.html")
+
+
+@app.route("/about")
+def about():
+    return render_template("about.html")
+
+
+@app.route("/contact", methods=["GET", "POST"])
+def contact():
+    if request.method == "POST":
+        name = request.form.get("name", "").strip()
+        email = request.form.get("email", "").strip().lower()
+        subject = request.form.get("subject", "").strip()
+        message = request.form.get("message", "").strip()
+        if (len(name) < 2 or len(name) > 120 or "@" not in email or len(email) > 120
+                or len(subject) < 3 or len(subject) > 160 or len(message) < 10 or len(message) > 5000):
+            flash("Please check the details and write a message between 10 and 5,000 characters.", "error")
+            return redirect(url_for("contact"))
+        db.session.add(ContactMessage(name=name, email=email, subject=subject, message=message))
+        db.session.commit()
+        flash("Your message has been received. The Vellora team will review it.", "success")
+        return redirect(url_for("contact"))
+    return render_template("contact.html")
+
+
+@app.route("/policies/<slug>")
+def policy_page(slug):
+    if slug not in {"privacy", "terms", "shipping", "returns"}:
+        return render_template("404.html"), 404
+    return render_template("policy.html", policy=slug)
+
+
+@app.route("/sitemap.xml")
+def sitemap():
+    pages = ["home", "about", "contact", "shopping", "premium"]
+    urls = [url_for(page, _external=True) for page in pages]
+    urls += [url_for("product_detail", product_id=p.id, _external=True)
+             for p in Product.query.filter_by(is_active=True).all()]
+    return Response(render_template("sitemap.xml", urls=urls), mimetype="application/xml")
+
+
+@app.route("/robots.txt")
+def robots():
+    root = (app.config.get("PUBLIC_SITE_URL") or request.url_root).rstrip("/")
+    body = ("User-agent: *\\nAllow: /\\nDisallow: /admin\\nDisallow: /settings\\n"
+            "Disallow: /cart\\nDisallow: /checkout\\nSitemap: " + root + "/sitemap.xml\\n")
+    return Response(body, mimetype="text/plain")
+
+
+_exchange_rate_cache = {"rates": None, "fetched_at": None, "expires_at": 0}
+
+
+@app.route("/api/exchange-rates")
+def exchange_rates():
+    now = time.time()
+    if _exchange_rate_cache["rates"] and now < _exchange_rate_cache["expires_at"]:
+        return jsonify({"base": "USD", "rates": _exchange_rate_cache["rates"],
+                        "fetched_at": _exchange_rate_cache["fetched_at"], "source": "open.er-api.com"})
+    try:
+        req = urllib.request.Request("https://open.er-api.com/v6/latest/USD",
+                                     headers={"User-Agent": "Vellora/1.0 currency-display"})
+        with urllib.request.urlopen(req, timeout=5) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+        if payload.get("result") != "success" or not isinstance(payload.get("rates"), dict):
+            raise ValueError("Invalid exchange-rate response.")
+        allowed = {"USD", "INR", "EUR", "GBP"}
+        rates = {key: float(value) for key, value in payload["rates"].items()
+                 if key in allowed and float(value) > 0}
+        if not allowed.issubset(rates):
+            raise ValueError("A supported currency is missing.")
+        _exchange_rate_cache.update({"rates": rates, "fetched_at": payload.get("time_last_update_utc"),
+                                     "expires_at": now + 21600})
+        return jsonify({"base": "USD", "rates": rates,
+                        "fetched_at": _exchange_rate_cache["fetched_at"], "source": "open.er-api.com"})
+    except Exception:
+        app.logger.exception("Live exchange-rate lookup failed")
+        if _exchange_rate_cache["rates"]:
+            return jsonify({"base": "USD", "rates": _exchange_rate_cache["rates"],
+                            "fetched_at": _exchange_rate_cache["fetched_at"], "source": "cached", "stale": True})
+        return jsonify({"error": "rates_unavailable"}), 503
 
 @app.route("/shopping")
 def shopping():
@@ -519,6 +645,7 @@ def create_checkout_session():
         CartItem.query.filter_by(user_id=current_user.id).delete(synchronize_session=False)
         db.session.commit()
         session.pop("checkout_token", None)
+        notify_order_status(order, "Order received")
         return redirect(url_for("order_confirmation", order_id=order.id))
 
     if not app.config.get("STRIPE_SECRET_KEY") or not app.config.get("STRIPE_WEBHOOK_SECRET"):
@@ -625,6 +752,10 @@ def payment_webhook():
             CartItem.query.filter_by(user_id=order.user_id).delete(synchronize_session=False)
     payment_event.processed_at = datetime.utcnow()
     db.session.commit()
+    if payment_event.order_id:
+        updated_order = db.session.get(Order, payment_event.order_id)
+        if updated_order and updated_order.status == "paid":
+            notify_order_status(updated_order, "Payment confirmed")
     return jsonify({"received": True}), 200
 
 
@@ -819,7 +950,11 @@ def admin_dashboard():
         total_users=len(users),
         premium_users=User.query.filter_by(is_premium=True).count(),
         admin_users=User.query.filter_by(is_admin=True).count(),
-        total_products=len(products)
+        total_products=len(products),
+        contact_messages=ContactMessage.query.order_by(ContactMessage.created_at.desc()).limit(30).all(),
+        unread_messages=ContactMessage.query.filter_by(is_resolved=False).count(),
+        database_engine=db.engine.dialect.name,
+        backup_confirmed=os.environ.get("DATABASE_BACKUP_CONFIRMED", "").lower() == "true"
     )
 
 @app.route("/admin/order/<int:order_id>/<action>", methods=["POST"])
@@ -846,7 +981,77 @@ def admin_update_order(order_id, action):
         flash("Unsupported order action.", "error")
         return redirect(url_for("admin_dashboard"))
     db.session.commit()
+    notify_order_status(order, "Delivered" if action == "delivered" else "Cancelled")
     return redirect(url_for("admin_dashboard"))
+
+
+@app.route("/admin/contact-message/<int:message_id>/resolve", methods=["POST"])
+@login_required
+@admin_required
+def resolve_contact_message(message_id):
+    item = db.session.get(ContactMessage, message_id)
+    if item:
+        item.is_resolved = not item.is_resolved
+        db.session.commit()
+        flash("Contact message status updated.", "success")
+    return redirect(url_for("admin_dashboard") + "#messages")
+
+
+@app.route("/edit-product/<int:product_id>", methods=["GET", "POST"])
+@login_required
+@admin_required
+def edit_product(product_id):
+    product = db.session.get(Product, product_id)
+    if not product:
+        return redirect(url_for("admin_dashboard"))
+    if request.method == "POST":
+        try:
+            price = float(request.form.get("price", "0"))
+            stock_text = request.form.get("stock_quantity", "").strip()
+            sale_type = request.form.get("sale_type", "direct").strip().lower()
+            currency = request.form.get("currency", "INR").strip().upper()
+            affiliate_link = request.form.get("affiliate_link", "").strip()
+            parsed = urlparse(affiliate_link) if affiliate_link else None
+            if (not request.form.get("name", "").strip() or price <= 0
+                    or sale_type not in {"direct", "affiliate"}
+                    or currency not in {"INR", "USD", "EUR", "GBP"}
+                    or (stock_text and not stock_text.isdigit())
+                    or (sale_type == "affiliate" and (not parsed or parsed.scheme != "https" or not parsed.netloc))):
+                raise ValueError
+        except (TypeError, ValueError):
+            flash("Check the product name, price, stock, sales type, currency and HTTPS retailer link.", "error")
+            return redirect(url_for("edit_product", product_id=product.id))
+        sku = request.form.get("sku", "").strip() or None
+        if sku and Product.query.filter(Product.sku == sku, Product.id != product.id).first():
+            flash("That SKU is already assigned to another product.", "error")
+            return redirect(url_for("edit_product", product_id=product.id))
+        product.name = request.form.get("name", "").strip()
+        product.price = price
+        product.currency = currency
+        product.category = request.form.get("category", "general").strip().lower()[:80] or "general"
+        product.sku = sku
+        product.description = request.form.get("description", "").strip()
+        product.sale_type = sale_type
+        product.merchant_name = request.form.get("merchant_name", "").strip() or None
+        product.image = request.form.get("image", "").strip() or None
+        product.affiliate_link = affiliate_link if sale_type == "affiliate" else None
+        product.stock_quantity = int(stock_text) if sale_type == "direct" and stock_text else None
+        db.session.commit()
+        flash("Product details updated.", "success")
+        return redirect(url_for("admin_dashboard") + "#catalogue")
+    return render_template("add_product.html", product=product, is_edit=True)
+
+
+@app.route("/toggle-product/<int:product_id>", methods=["POST"])
+@login_required
+@admin_required
+def toggle_product(product_id):
+    product = db.session.get(Product, product_id)
+    if product:
+        product.is_active = not product.is_active
+        db.session.commit()
+        flash("Product visibility updated.", "success")
+    return redirect(url_for("admin_dashboard") + "#catalogue")
 
 
 @app.route("/add-product", methods=["GET", "POST"])
