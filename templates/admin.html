@@ -43,6 +43,21 @@
         {% else %}<div class="va-empty"><span>◇</span><strong>No orders just yet</strong><p>New customer orders will appear here.</p></div>{% endif %}
     </section>
 
+    <section class="va-section" id="messages">
+        <div class="va-section-heading"><div><span class="va-index">02 / CUSTOMER CARE</span><h2>Contact inbox</h2><p>Messages submitted through the Vellora contact page.</p></div><span class="va-section-count">{{ unread_messages }} <small>open</small></span></div>
+        {% if contact_messages %}
+        <div class="va-message-list">
+        {% for message in contact_messages %}
+            <article class="va-message-card">
+                <div class="va-message-head"><div><strong>{{ message.subject }}</strong><small>{{ message.name }} · {{ message.email }}</small></div><span class="va-status {% if message.is_resolved %}va-status-active{% endif %}">{{ "Resolved" if message.is_resolved else "Open" }}</span></div>
+                <p>{{ message.message }}</p><div class="va-message-foot"><small>{{ message.created_at.strftime("%d %b %Y · %I:%M %p") }}</small>
+                <form method="POST" action="{{ url_for('resolve_contact_message', message_id=message.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="va-action" type="submit">{{ "Reopen" if message.is_resolved else "Mark resolved" }}</button></form></div>
+            </article>
+        {% endfor %}
+        </div>
+        {% else %}<div class="va-empty"><strong>Your inbox is clear</strong><p>New contact messages will appear here.</p></div>{% endif %}
+    </section>
+
     <section class="va-section" id="customers">
         <div class="va-section-heading"><div><span class="va-index">02 / COMMUNITY</span><h2>Customers & access</h2><p>Manage account privileges and membership status.</p></div><span class="va-section-count">{{ users|length }} <small>accounts</small></span></div>
         <div class="va-table-wrap"><table class="va-table">
@@ -73,10 +88,22 @@
                 <td class="va-money">{{ product.currency }} {{ "%.2f"|format(product.price) }}</td>
                 <td>{{ product.sale_type|title }}</td><td>{{ product.category|title }}</td>
                 <td><span class="va-status {% if product.is_active %}va-status-active{% endif %}">{{ "Active" if product.is_active else "Hidden" }}</span></td>
-                <td><form method="POST" action="{{ url_for('delete_product', product_id=product.id) }}" onsubmit="return confirm('Delete this product?');"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="va-action va-danger" type="submit">Delete product</button></form></td>
+                <td class="va-actions">
+                    <a class="va-action" href="{{ url_for('edit_product', product_id=product.id) }}">Edit</a>
+                    <form method="POST" action="{{ url_for('toggle_product', product_id=product.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="va-action" type="submit">{{ "Hide" if product.is_active else "Publish" }}</button></form>
+                    <form method="POST" action="{{ url_for('delete_product', product_id=product.id) }}" onsubmit="return confirm('Permanently delete this product?');"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="va-action va-danger" type="submit">Delete</button></form>
+                </td>
             </tr>{% endfor %}</tbody>
         </table></div>
         {% else %}<div class="va-empty"><span>◇</span><strong>Your collection is waiting</strong><p>Add your first product to start building the catalogue.</p><a href="{{ url_for('add_product') }}" class="va-primary">Add a product →</a></div>{% endif %}
+    </section>
+    <section class="va-section" id="operations">
+        <div class="va-section-heading"><div><span class="va-index">04 / OPERATIONS</span><h2>Production readiness</h2><p>Infrastructure signals for the store owner.</p></div></div>
+        <div class="va-ops-grid">
+            <article class="va-ops-card"><small>DATABASE ENGINE</small><strong>{{ database_engine|upper }}</strong><p>{% if database_engine == "postgresql" %}PostgreSQL is connected.{% else %}This environment is using {{ database_engine }}. Use managed PostgreSQL before production commerce.{% endif %}</p></article>
+            <article class="va-ops-card"><small>BACKUP RESTORE DRILL</small><strong>{{ "Confirmed by owner" if backup_confirmed else "Not confirmed" }}</strong><p>Set DATABASE_BACKUP_CONFIRMED=true only after automated backups and a restore test are completed.</p></article>
+            <article class="va-ops-card"><small>TRANSACTIONAL EMAIL</small><strong>{{ "Sender configured" if config_sender_ready else "Sender pending" }}</strong><p>Use a verified domain sender for order status emails. Verification emails remain separately configured.</p></article>
+        </div>
     </section>
     <footer class="va-footer"><span>VELLORA · ADMINISTRATION</span><span>Thoughtful finds, beautifully presented.</span></footer>
 </section>
