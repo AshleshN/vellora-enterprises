@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Our Story | Vellora{% endblock %}
+{% block meta_description %}Discover Vellora: a considered online collection built around thoughtful choices, useful design and a calmer way to shop.{% endblock %}
+{% block content %}
+<section class="editorial-page">
+  <header class="editorial-hero">
+    <p class="editorial-kicker">A LITTLE ABOUT US</p>
+    <h1>Good things.<br><em>Chosen with intention.</em></h1>
+    <p class="editorial-lede">Vellora is a growing online destination for thoughtful finds — bringing useful products and considered discoveries together in one simple place.</p>
+    <span class="editorial-seal">V</span>
+  </header>
+  <div class="editorial-story">
+    <div><p class="editorial-kicker">THE IDEA</p><h2>Less noise.<br>More meaning.</h2></div>
+    <div class="editorial-copy">
+      <p>Shopping online can feel endless. Vellora was created around a simpler idea: make discovery feel clear, considered and enjoyable.</p>
+      <p>We bring together a curated selection of everyday products, with clear information about who sells each item and where a purchase takes place. Some products are sold directly by Vellora; others are recommendations that take you to an independent retailer.</p>
+      <p>We are building Vellora thoughtfully, improving the experience as the collection grows. Our aim is not to offer everything — it is to help people find something worth choosing.</p>
+    </div>
+  </div>
+  <div class="editorial-values">
+    <article><span>01</span><h3>Considered selection</h3><p>Useful, well-presented finds with a reason to be included.</p></article>
+    <article><span>02</span><h3>Clarity first</h3><p>Clear product details and an honest distinction between direct and partner listings.</p></article>
+    <article><span>03</span><h3>Room to grow</h3><p>A small brand with a long view — shaped by care, consistency and customer feedback.</p></article>
+  </div>
+  <div class="editorial-cta"><p class="editorial-kicker">EXPLORE VELLORA</p><h2>Find your next everyday favourite.</h2><a class="editorial-button" href="{{ url_for('shopping') }}">Explore the collection <span>↗</span></a></div>
+</section>
+{% endblock %}
