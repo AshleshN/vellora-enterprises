@@ -25,9 +25,13 @@
                 {{ product.name }}
             </h1>
 
+            {% if product.sale_type == "direct" %}
             <div class="product-price money" data-base-price="{{ product.price }}" data-base-currency="{{ product.currency }}">
                 {{ product.currency }} {{ "%.2f"|format(product.price) }}
             </div>
+            {% else %}
+            <p class="product-price affiliate-price-note">Check the retailer for the latest price and availability.</p>
+            {% endif %}
 
             <p class="product-description">
                 {{ product.description }}
@@ -40,7 +44,11 @@
                 {% if product.stock_quantity is not none %}<div>{{ product.stock_quantity }} in stock</div>{% endif %}
                 {% else %}
                 <div>Sold by {{ product.merchant_name or "external retailer" }}</div>
-                <div>You'll complete your purchase on the retailer's website.</div>
+                <div>Price and availability are confirmed by the retailer.</div>
+                <div class="affiliate-disclosure">Vellora may earn a commission from qualifying purchases.</div>
+                {% if product.merchant_name and "amazon" in product.merchant_name|lower %}
+                <div class="affiliate-disclosure">As an Amazon Associate, the account holder earns from qualifying purchases.</div>
+                {% endif %}
                 {% endif %}
 
             </div>
@@ -54,7 +62,7 @@
                 </form>
                 {% else %}
                 <a href="{{ url_for('affiliate_redirect', product_id=product.id) }}" target="_blank" rel="noopener noreferrer" class="buy-btn">
-                    Buy at {{ product.merchant_name or "retailer" }} →
+                    Check price at {{ product.merchant_name or "retailer" }} →
                 </a>
                 {% endif %}
 
