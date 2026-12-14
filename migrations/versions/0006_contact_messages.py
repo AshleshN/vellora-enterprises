@@ -5,6 +5,7 @@ Revises: 0005_checkout_idempotency
 """
 from alembic import op
 import sqlalchemy as sa
+from sqlalchemy import inspect
 
 revision = "0006_contact_messages"
 down_revision = "0005_checkout_idempotency"
@@ -13,6 +14,8 @@ depends_on = None
 
 
 def upgrade():
+    if "contact_message" in inspect(op.get_bind()).get_table_names():
+        return
     op.create_table(
         "contact_message",
         sa.Column("id", sa.Integer(), primary_key=True),
@@ -26,4 +29,5 @@ def upgrade():
 
 
 def downgrade():
-    op.drop_table("contact_message")
+    if "contact_message" in inspect(op.get_bind()).get_table_names():
+        op.drop_table("contact_message")
