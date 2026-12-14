@@ -137,7 +137,7 @@ class ContactMessage(db.Model):
     email = db.Column(db.String(120), nullable=False)
     subject = db.Column(db.String(160), nullable=False)
     message = db.Column(db.Text, nullable=False)
-    is_resolved = db.Column(db.Boolean, nullable=False, default=False, server_default="0")
+    is_resolved = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
     created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
 
 @login_manager.user_loader
