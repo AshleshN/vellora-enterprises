@@ -1,0 +1,88 @@
+/* VELLORA — midnight editorial luxury theme
+   Preserves the light theme's serif display typography and understated sage identity. */
+html:has(body.dark){background:#111713!important;color-scheme:dark}
+body.dark{
+  --bg:#111713;--bg2:#19211b;--glass:rgba(31,42,34,.82);--glass-border:#354239;
+  --primary:#9aaa91;--secondary:#c0b69a;--text:#eeeae0;--text2:#b5b9ad;
+  --ink:#eeeae0;--sage:#a2b294;--sage-dark:#c2cbb7;--sage-pale:#29352c;
+  --cream:#24291f;--line:#354137;--shadow:0 18px 48px rgba(0,0,0,.24);
+  background:#111713!important;color:#e9e8df!important;
+  font-family:Inter,"Avenir Next","Segoe UI",sans-serif;letter-spacing:.005em
+}
+body.dark:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-2;background:radial-gradient(ellipse at 12% 8%,rgba(105,128,101,.13),transparent 38%),radial-gradient(ellipse at 90% 75%,rgba(157,139,105,.09),transparent 34%)}
+body.dark .bg-animation{background:linear-gradient(130deg,#111713,#18221b,#211f18)!important;opacity:.7;animation:none}
+body.dark ::selection{background:#53634e;color:#fff}
+body.dark .navbar{background:rgba(25,33,27,.94)!important;border-color:#354238!important;box-shadow:0 10px 34px rgba(0,0,0,.22)!important}
+body.dark .logo{color:#e9e8df!important}
+body.dark .logo span{background:linear-gradient(100deg,#b4c0a7,#c4b99b)!important;-webkit-background-clip:text!important}
+body.dark .nav-links a{color:#c0c7ba!important}
+body.dark .nav-links a:hover{background:#2a362d!important;color:#d5dfca!important}
+body.dark .nav-links a.active,body.dark .nav-links a.nav-signup{background:#83947b!important;color:#111713!important;box-shadow:0 5px 16px rgba(0,0,0,.2)!important}
+body.dark .hamburger-bar{background:#c7cfbf!important}
+body.dark .currency-select,body.dark input,body.dark select,body.dark textarea{background:#1c261f!important;color:#e9e8df!important;border:1px solid #3a493d!important}
+body.dark select option{background:#1c261f;color:#e9e8df}
+body.dark input::placeholder,body.dark textarea::placeholder{color:#899589!important}
+body.dark input:focus,body.dark select:focus,body.dark textarea:focus{border-color:#91a387!important;box-shadow:0 0 0 4px rgba(145,163,135,.13)!important}
+body.dark .flash-message{background:#29392d!important;color:#dce7d6!important;border:1px solid #435846;box-shadow:none}
+body.dark .flash-message.error{background:#3a2925!important;color:#f0c9bd!important;border-color:#65453b}
+body.dark .toast{background:#202b23!important;color:#e4e9dd!important;border:1px solid #435345!important;box-shadow:0 12px 35px rgba(0,0,0,.3)!important}
+body.dark .footer{background:#171f19!important;border-color:#354238!important;color:#d5d9cf!important}
+body.dark .footer p,body.dark .footer-links a{color:#aeb8aa!important}
+body.dark .footer-links a:hover{color:#c3d0b8!important}
+body.dark .section-title,body.dark h1,body.dark h2,body.dark h3,body.dark h4{color:#e9e7dc}
+body.dark .section-subtitle,body.dark .description,body.dark .product-description,body.dark .hero-text{color:#aeb8aa!important}
+body.dark .hero-card,body.dark .feature-card,body.dark .value-card,body.dark .promise-card,body.dark .form-card,body.dark .product-card,body.dark .product-container,body.dark .related-card,body.dark .cart-card,body.dark .summary-card,body.dark .settings-card,body.dark .admin-card,body.dark .stat-card,body.dark .checkout-form,body.dark .checkout-summary,body.dark .auth-page{
+  background:#1b241e!important;color:#e8e8de!important;border:1px solid #354238!important;box-shadow:0 14px 40px rgba(0,0,0,.22)!important
+}
+body.dark .btn-premium,body.dark .buy-btn,body.dark .product-btn,body.dark .premium-btn,body.dark .details-btn,body.dark .checkout-btn,body.dark .settings-save,body.dark .settings-upgrade{
+  background:#899b81!important;color:#121912!important;border-color:#899b81!important;box-shadow:0 8px 20px rgba(0,0,0,.2)!important
+}
+body.dark .btn-premium:hover,body.dark .buy-btn:hover,body.dark .product-btn:hover,body.dark .premium-btn:hover,body.dark .details-btn:hover,body.dark .checkout-btn:hover,body.dark .settings-save:hover,body.dark .settings-upgrade:hover{background:#a5b398!important;color:#111!important}
+body.dark .product-price,body.dark .cart-price,body.dark .premium-active{color:#bdc9ad!important}
+body.dark .cart-btn,body.dark .continue-btn{color:#d0d8c9!important;border-color:#465447!important;background:#222e25!important}
+body.dark .qty-btn{background:#2b382d!important;color:#d5dfcb!important}
+body.dark .remove-btn{color:#d99b8e!important}
+body.dark .payment-choice{border-color:#3c493e!important;background:#202a22!important;color:#e7e8df!important}
+body.dark .shop-intro,body.dark .auth-aside{background:linear-gradient(125deg,#26352a 0%,#292b22 60%,#302b21 100%)!important;border-color:#3b493d!important}
+body.dark .shop-intro h1,body.dark .auth-aside h1,body.dark .collection-heading h2,body.dark .product-info h3,body.dark .shop-empty-state h3{color:#ece9de!important}
+body.dark .shop-lede,body.dark .auth-aside-copy,body.dark .shop-meta,body.dark .collection-note{color:#b1b9aa!important}
+body.dark .shop-kicker,body.dark .shop-filter-label,body.dark .auth-kicker,body.dark .auth-eyebrow{color:#a8b69b!important}
+body.dark .shop-search,body.dark .category-pill,body.dark .shop-empty-state{background:#1b241e!important;border-color:#3a473c!important;color:#d4dbcf!important}
+body.dark .shop-search input{background:transparent!important;color:#e9e8df!important}
+body.dark .category-pill.active{background:#899b81!important;color:#121912!important;border-color:#899b81!important}
+body.dark .product-image{background:linear-gradient(145deg,#242f27,#302f26)!important}
+body.dark .product-image-label{background:rgba(24,32,26,.88)!important;color:#c0cbb6!important}
+body.dark .product-type,body.dark .product-category-label{color:#a4afa0!important}
+body.dark .auth-brand-mark{color:#c0cbb5!important;border-color:#71836d!important}
+body.dark .auth-card h2{color:#e9e8df!important}
+body.dark .auth-aside-foot{color:#aab5a5!important}
+body.dark .settings-shell{color:#e8e8df!important}
+body.dark .settings-heading{border-color:#354238!important}
+body.dark .settings-heading h1,body.dark .settings-panel-heading h2{color:#e9e7dc!important}
+body.dark .settings-heading h1 em,body.dark .settings-note-mark{color:#a8b99c!important}
+body.dark .settings-heading>div>p,body.dark .settings-panel-copy,body.dark .settings-session-row p{color:#aab5a7!important}
+body.dark .settings-eyebrow,body.dark .settings-section-index,body.dark .settings-rail-label{color:#a4b39a!important}
+body.dark .settings-avatar,body.dark .settings-panel-mark,body.dark .membership-emblem{background:#2b392e!important;border-color:#405342!important;color:#c0cdb5!important}
+body.dark .settings-rail-link{color:#b2bcae!important}
+body.dark .settings-rail-link span{color:#8d9b8b!important}
+body.dark .settings-rail-link:hover,body.dark .settings-rail-link.active{background:#29372c!important;color:#d7e0ce!important;border-color:#405342!important;box-shadow:inset 3px 0 0 #a3b395!important}
+body.dark .settings-rail-link.active span{color:#c1cfb5!important}
+body.dark .settings-rail-note{border-color:#354238!important}
+body.dark .settings-rail-note p{color:#9eaa9b!important}
+body.dark .settings-panel{background:#1b241e!important;border-color:#354238!important;box-shadow:0 12px 34px rgba(0,0,0,.2)!important}
+body.dark .settings-field>span{color:#c5cdbf!important}
+body.dark .settings-field>span i,body.dark .settings-field small{color:#9aa797!important}
+body.dark .settings-field input,body.dark .settings-field select{background:#202a22!important;color:#e8e8df!important;border-color:#3d4b40!important}
+body.dark .settings-field input[readonly]{background:#252e27!important;color:#a5afa2!important}
+body.dark .settings-form-footer{border-color:#354238!important}
+body.dark .settings-form-footer>span,body.dark .settings-footnote{color:#9da99b!important}
+body.dark .membership-row{background:#202a22!important;border-color:#39483c!important}
+body.dark .membership-copy strong{color:#e1e4d9!important}
+body.dark .membership-copy span{color:#a8b2a4!important}
+body.dark .membership-status{border-color:#455244!important;color:#b4c0ad!important}
+body.dark .membership-status.is-premium{background:#2c3a2e!important;color:#c5d2b9!important}
+body.dark .settings-logout{background:#392a26!important;border-color:#60443b!important;color:#e2b0a2!important}
+body.dark .settings-logout:hover{background:#49312b!important}
+body.dark .admin-card th,body.dark .admin-card td{color:#cbd2c5!important;border-color:#39463b!important}
+body.dark .admin-card tr:hover{background:#253128!important}
+@media(max-width:992px){body.dark .nav-links{background:#1b241e!important;border-color:#354238!important;box-shadow:-14px 0 35px rgba(0,0,0,.3)!important}body.dark .nav-links a{color:#c3cbbb!important}}
