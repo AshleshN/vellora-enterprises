@@ -356,8 +356,9 @@ def policy_page(slug):
 @app.route("/sitemap.xml")
 def sitemap():
     pages = ["home", "about", "contact", "shopping"]
-    urls = [url_for(page, _external=True) for page in pages]
-    urls += [url_for("product_detail", product_id=p.id, _external=True)
+    root = (app.config.get("PUBLIC_SITE_URL") or request.url_root).rstrip("/")
+    urls = [root + url_for(page) for page in pages]
+    urls += [root + url_for("product_detail", product_id=p.id)
              for p in Product.query.filter_by(is_active=True).all()]
     return Response(render_template("sitemap.xml", urls=urls), mimetype="application/xml")
 
