@@ -93,6 +93,54 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     // ==========================================
+    // SETTINGS: HIGHLIGHT THE SECTION IN VIEW
+    // ==========================================
+    const settingsRail = document.querySelector(".settings-rail");
+    if (settingsRail) {
+        const railLinks = Array.from(settingsRail.querySelectorAll(".settings-rail-link[href^='#']"));
+        const sections = railLinks
+            .map(link => document.querySelector(link.getAttribute("href")))
+            .filter(Boolean);
+
+        const setActiveSection = (sectionId) => {
+            railLinks.forEach(link => {
+                const isActive = link.getAttribute("href") === `#${sectionId}`;
+                link.classList.toggle("active", isActive);
+                if (isActive) link.setAttribute("aria-current", "location");
+                else link.removeAttribute("aria-current");
+            });
+        };
+
+        if ("IntersectionObserver" in window && sections.length) {
+            const sectionObserver = new IntersectionObserver((entries) => {
+                const visibleSections = sections
+                    .map(section => ({ section, rect: section.getBoundingClientRect() }))
+                    .filter(item => item.rect.top < window.innerHeight * 0.55 && item.rect.bottom > 110)
+                    .sort((a, b) => Math.abs(a.rect.top - 130) - Math.abs(b.rect.top - 130));
+
+                if (visibleSections.length) setActiveSection(visibleSections[0].section.id);
+            }, {
+                root: null,
+                rootMargin: "-110px 0px -45% 0px",
+                threshold: [0, 0.1, 0.25, 0.5]
+            });
+
+            sections.forEach(section => sectionObserver.observe(section));
+        }
+
+        railLinks.forEach(link => {
+            link.addEventListener("click", () => {
+                const targetId = link.getAttribute("href").slice(1);
+                setActiveSection(targetId);
+            });
+        });
+
+        if (window.location.hash && sections.some(section => `#${section.id}` === window.location.hash)) {
+            setActiveSection(window.location.hash.slice(1));
+        }
+    }
+
+    // ==========================================
     // 3. MULTI-TOAST AUTO DISMISSAL
     // ==========================================
     const toasts = document.querySelectorAll(".toast");
