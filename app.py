@@ -349,13 +349,13 @@ def contact():
 @app.route("/policies/<slug>")
 def policy_page(slug):
     if slug not in {"privacy", "terms", "shipping", "returns"}:
-        return render_template("404.html"), 404
+        return "Page not found", 404
     return render_template("policy.html", policy=slug)
 
 
 @app.route("/sitemap.xml")
 def sitemap():
-    pages = ["home", "about", "contact", "shopping", "premium"]
+    pages = ["home", "about", "contact", "shopping"]
     urls = [url_for(page, _external=True) for page in pages]
     urls += [url_for("product_detail", product_id=p.id, _external=True)
              for p in Product.query.filter_by(is_active=True).all()]
@@ -365,8 +365,8 @@ def sitemap():
 @app.route("/robots.txt")
 def robots():
     root = (app.config.get("PUBLIC_SITE_URL") or request.url_root).rstrip("/")
-    body = ("User-agent: *\\nAllow: /\\nDisallow: /admin\\nDisallow: /settings\\n"
-            "Disallow: /cart\\nDisallow: /checkout\\nSitemap: " + root + "/sitemap.xml\\n")
+    body = ("User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /settings\n"
+            "Disallow: /cart\nDisallow: /checkout\nSitemap: " + root + "/sitemap.xml\n")
     return Response(body, mimetype="text/plain")
 
 
@@ -954,7 +954,8 @@ def admin_dashboard():
         contact_messages=ContactMessage.query.order_by(ContactMessage.created_at.desc()).limit(30).all(),
         unread_messages=ContactMessage.query.filter_by(is_resolved=False).count(),
         database_engine=db.engine.dialect.name,
-        backup_confirmed=os.environ.get("DATABASE_BACKUP_CONFIRMED", "").lower() == "true"
+        backup_confirmed=os.environ.get("DATABASE_BACKUP_CONFIRMED", "").lower() == "true",
+        config_sender_ready=bool(app.config.get("RESEND_API_KEY") and app.config.get("TRANSACTIONAL_EMAIL_FROM"))
     )
 
 @app.route("/admin/order/<int:order_id>/<action>", methods=["POST"])
@@ -1076,7 +1077,7 @@ def add_product():
         if not name or price_val <= 0:
             flash("Enter a product name and a price greater than zero.", "error")
             return redirect(url_for("add_product"))
-        if sale_type == "affiliate" and (not parsed_link or parsed_link.scheme not in {"https", "http"} or not parsed_link.netloc):
+        if sale_type == "affiliate" and (not parsed_link or parsed_link.scheme != "https" or not parsed_link.netloc):
             flash("Affiliate products need a valid HTTPS retailer URL.", "error")
             return redirect(url_for("add_product"))
         sku = request.form.get("sku", "").strip() or None
