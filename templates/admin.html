@@ -36,6 +36,11 @@
                     {% if order.payment_method == "cod" and order.status == "cod_pending" %}
                     <form method="POST" action="{{ url_for('admin_update_order', order_id=order.id, action='delivered') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="va-action" type="submit">Delivered</button></form>
                     <form method="POST" action="{{ url_for('admin_update_order', order_id=order.id, action='cancel') }}" onsubmit="return confirm('Cancel this order and return reserved stock?');"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="va-action va-danger" type="submit">Cancel</button></form>
+                    {% elif order.payment_method != "cod" and order.status == "paid" %}
+                    <form method="POST" action="{{ url_for('admin_update_order', order_id=order.id, action='shipped') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="va-action" type="submit">Mark shipped</button></form>
+                    <form method="POST" action="{{ url_for('admin_update_order', order_id=order.id, action='delivered') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="va-action" type="submit">Delivered</button></form>
+                    {% elif order.payment_method != "cod" and order.status == "shipped" %}
+                    <form method="POST" action="{{ url_for('admin_update_order', order_id=order.id, action='delivered') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="va-action" type="submit">Delivered</button></form>
                     {% else %}<span class="va-muted">No action</span>{% endif %}
                 </td>
             </tr>{% endfor %}</tbody>
