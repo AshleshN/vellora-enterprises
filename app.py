@@ -965,24 +965,39 @@ def admin_update_order(order_id, action):
     order = db.session.get(Order, order_id)
     if not order:
         return redirect(url_for("admin_dashboard"))
-    if order.payment_method != "cod" or order.status != "cod_pending":
-        flash("Only pending Cash on Delivery orders can be updated here.", "error")
-        return redirect(url_for("admin_dashboard"))
-    if action == "delivered":
-        order.status = "cod_delivered"
-        flash("COD order marked as delivered.", "success")
-    elif action == "cancel":
-        for item in order.items:
-            product = db.session.get(Product, item.product_id) if item.product_id else None
-            if product and product.stock_quantity is not None:
-                product.stock_quantity += item.quantity
-        order.status = "cod_cancelled"
-        flash("COD order cancelled and reserved stock returned where possible.", "info")
+    if order.payment_method == "cod" and order.status == "cod_pending":
+        if action == "delivered":
+            order.status = "cod_delivered"
+            status_label = "Delivered"
+            flash("COD order marked as delivered.", "success")
+        elif action == "cancel":
+            for item in order.items:
+                product = db.session.get(Product, item.product_id) if item.product_id else None
+                if product and product.stock_quantity is not None:
+                    product.stock_quantity += item.quantity
+            order.status = "cod_cancelled"
+            status_label = "Cancelled"
+            flash("COD order cancelled and reserved stock returned where possible.", "info")
+        else:
+            flash("Unsupported COD order action.", "error")
+            return redirect(url_for("admin_dashboard"))
+    elif order.payment_method != "cod" and order.status in {"paid", "shipped"}:
+        if action == "shipped" and order.status == "paid":
+            order.status = "shipped"
+            status_label = "Shipped"
+            flash("Order marked as shipped.", "success")
+        elif action == "delivered":
+            order.status = "delivered"
+            status_label = "Delivered"
+            flash("Order marked as delivered.", "success")
+        else:
+            flash("Unsupported order status change.", "error")
+            return redirect(url_for("admin_dashboard"))
     else:
-        flash("Unsupported order action.", "error")
+        flash("This order is not eligible for that status change.", "error")
         return redirect(url_for("admin_dashboard"))
     db.session.commit()
-    notify_order_status(order, "Delivered" if action == "delivered" else "Cancelled")
+    notify_order_status(order, status_label)
     return redirect(url_for("admin_dashboard"))
 
 
