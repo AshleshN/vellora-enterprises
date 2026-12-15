@@ -1,5 +1,22 @@
 document.addEventListener("DOMContentLoaded", () => {
     // ==========================================
+    // PASSWORD VISIBILITY TOGGLE (LOGIN / SIGNUP)
+    // ==========================================
+    document.querySelectorAll(".auth-password-toggle").forEach(toggle => {
+        const passwordInput = document.getElementById(toggle.getAttribute("aria-controls"));
+        if (!passwordInput) return;
+
+        toggle.addEventListener("click", () => {
+            const shouldShow = passwordInput.type === "password";
+            passwordInput.type = shouldShow ? "text" : "password";
+            toggle.textContent = shouldShow ? "Hide" : "Show";
+            toggle.setAttribute("aria-pressed", String(shouldShow));
+            toggle.setAttribute("aria-label", shouldShow ? "Hide password" : "Show password");
+        });
+    });
+
+
+    // ==========================================
     // 1. PRODUCT SEARCH & CATEGORY FILTER
     // ==========================================
     const searchInput = document.getElementById("searchInput");
