@@ -91,3 +91,12 @@ body.dark .admin-card tr:hover{background:#253128!important}
 body.dark .auth-password-toggle{color:#c0cbb5}
 body.dark .auth-password-toggle:hover{color:#e1e8d9}
 body.dark .auth-password-toggle:focus-visible{outline-color:#a8b99c}
+
+
+body.dark .shop-refine{border-color:#39443a}
+body.dark .shop-price-filter label,body.dark .shop-sort{color:#aeb9a9}
+body.dark .shop-price-filter input,body.dark .shop-sort select{background:#202a22;border-color:#465346;color:#e8eadf}
+body.dark .shop-reset{border-color:#4b594b;color:#c0cbb6}
+body.dark .shop-reset:hover{background:#2d3a2e}
+body.dark .product-rating{color:#c0cdaf}
+body.dark .product-rating small,body.dark .product-rating-empty,body.dark .product-info .affiliate-price-note{color:#a2aa9f}
