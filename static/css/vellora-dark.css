@@ -100,3 +100,6 @@ body.dark .shop-reset{border-color:#4b594b;color:#c0cbb6}
 body.dark .shop-reset:hover{background:#2d3a2e}
 body.dark .product-rating{color:#c0cdaf}
 body.dark .product-rating small,body.dark .product-rating-empty,body.dark .product-info .affiliate-price-note{color:#a2aa9f}
+
+body.dark .price-filter-note{color:#a2ad9f}
+body.dark .related-card-cta{color:#c0cbb6}
