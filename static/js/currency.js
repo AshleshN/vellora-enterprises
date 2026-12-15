@@ -16,6 +16,7 @@ function formatPrice(amount, sourceCurrency, targetCurrency) {
 }
 
 function applyCurrency(currency) {
+    window.velloraCurrencyState = { rates: liveRates, selected: currency };
     document.querySelectorAll(".money").forEach(el => {
         const amount = Number(el.dataset.basePrice);
         const source = el.dataset.baseCurrency || "USD";
@@ -38,6 +39,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             selected = event.target.value;
             localStorage.setItem("vellora_currency", selected);
             applyCurrency(selected);
+            window.dispatchEvent(new Event("vellora:currency-updated"));
         });
     }
     try {
@@ -50,4 +52,5 @@ document.addEventListener("DOMContentLoaded", async () => {
         console.warn("Vellora currency conversion is unavailable; original prices remain visible.", error);
     }
     applyCurrency(selected);
+    window.dispatchEvent(new Event("vellora:currency-updated"));
 });
