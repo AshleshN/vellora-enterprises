@@ -122,3 +122,11 @@ button,.btn-premium,.buy-btn,.product-btn,.premium-btn,.details-btn,.checkout-bt
 @media(max-width:850px){.products-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.auth-page{grid-template-columns:1fr;max-width:620px}.auth-aside{min-height:300px;padding:30px}.auth-eyebrow{margin-top:35px}.auth-aside h1{font-size:42px}.auth-aside-foot{padding-top:30px}.auth-main{padding:42px 28px}}
 @media(max-width:560px){.shop-page{width:94%;margin-top:20px}.shop-intro{padding:42px 24px 34px;border-radius:19px}.shop-intro h1{font-size:43px;letter-spacing:-1.5px}.shop-lede{font-size:14px}.shop-meta{font-size:10px;flex-wrap:wrap}.collection-heading{align-items:start;flex-direction:column;margin-top:30px}.collection-heading h2{font-size:31px}.products-grid{grid-template-columns:1fr;gap:16px}.product-image{height:250px}.product-info{padding:17px}.auth-page{width:94%;margin:18px auto 45px;border-radius:19px}.auth-aside{min-height:270px;padding:25px}.auth-brand-mark{width:46px;height:46px}.auth-eyebrow{margin-top:30px}.auth-aside h1{font-size:37px}.auth-aside-copy{font-size:12px}.auth-aside-foot{font-size:7px}.auth-main{padding:34px 22px}.auth-card h2{font-size:33px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+
+/* Accessible password visibility control on login and signup */
+.auth-password-field{position:relative;width:100%}
+.auth-form .auth-password-field input{padding-right:76px}
+.auth-password-toggle{position:absolute;top:50%;right:13px;transform:translateY(-50%);padding:6px 2px;border:0;background:transparent;color:#617d65;font:600 11px/1 inherit;letter-spacing:.02em}
+.auth-password-toggle:hover{color:#405f45;text-decoration:underline;text-underline-offset:3px}
+.auth-password-toggle:focus-visible{outline:2px solid #718875;outline-offset:3px;border-radius:3px}
