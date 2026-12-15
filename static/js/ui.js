@@ -24,9 +24,47 @@ document.addEventListener("DOMContentLoaded", () => {
     const categoryPills = document.querySelectorAll(".category-pill");
     const productCards = document.querySelectorAll(".product-card");
     const noProductsFound = document.getElementById("noProductsFound");
+    const sortSelect = document.getElementById("productSort");
+    const minPriceInput = document.getElementById("minPrice");
+    const maxPriceInput = document.getElementById("maxPrice");
+    const resetShopFilters = document.getElementById("resetShopFilters");
+    const resultCount = document.getElementById("productResultCount");
+    const productsGrid = document.getElementById("productsGrid");
 
     let currentCategory = "all";
     let searchQuery = "";
+    let currentSort = "featured";
+    let minPrice = "";
+    let maxPrice = "";
+
+    function displayPrice(card) {
+        const amount = Number(card.dataset.price);
+        if (!Number.isFinite(amount) || card.dataset.price === "") return null;
+        const state = window.velloraCurrencyState;
+        const source = card.dataset.currency || "INR";
+        if (!state || !state.rates || !state.rates[source] || !state.rates[state.selected]) return null;
+        return (amount / state.rates[source]) * state.rates[state.selected];
+    }
+
+    function sortVisibleProducts() {
+        if (!productsGrid) return;
+        const cards = Array.from(productCards);
+        const priceSort = currentSort === "price-low" || currentSort === "price-high";
+        cards.sort((a, b) => {
+            if (currentSort === "popular") return Number(b.dataset.popularity || 0) - Number(a.dataset.popularity || 0);
+            if (priceSort) {
+                const aPrice = displayPrice(a);
+                const bPrice = displayPrice(b);
+                // Affiliate products have no public price; keep them after priced direct products.
+                if (aPrice === null && bPrice !== null) return 1;
+                if (bPrice === null && aPrice !== null) return -1;
+                if (aPrice === null && bPrice === null) return 0;
+                return currentSort === "price-low" ? aPrice - bPrice : bPrice - aPrice;
+            }
+            return 0;
+        });
+        cards.forEach(card => productsGrid.appendChild(card));
+    }
 
     function filterProducts() {
         let visibleCount = 0;
@@ -38,8 +76,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
             const matchesCategory = (currentCategory === "all") || (category === currentCategory);
             const matchesSearch = !searchQuery || name.includes(searchQuery) || desc.includes(searchQuery);
+            const price = displayPrice(card);
+            const matchesMin = !minPrice || (price !== null && price >= Number(minPrice));
+            const matchesMax = !maxPrice || (price !== null && price <= Number(maxPrice));
 
-            if (matchesCategory && matchesSearch) {
+            if (matchesCategory && matchesSearch && matchesMin && matchesMax) {
                 card.style.display = "flex";
                 visibleCount++;
             } else {
@@ -50,6 +91,8 @@ document.addEventListener("DOMContentLoaded", () => {
         if (noProductsFound) {
             noProductsFound.style.display = visibleCount === 0 ? "block" : "none";
         }
+        if (resultCount) resultCount.textContent = visibleCount + (visibleCount === 1 ? " product" : " products");
+        sortVisibleProducts();
     }
 
     if (searchInput) {
@@ -85,6 +128,42 @@ document.addEventListener("DOMContentLoaded", () => {
             filterProducts();
         });
     });
+
+    if (sortSelect) {
+        sortSelect.addEventListener("change", () => {
+            currentSort = sortSelect.value;
+            filterProducts();
+        });
+    }
+    if (minPriceInput) minPriceInput.addEventListener("input", () => {
+        minPrice = minPriceInput.value.trim();
+        filterProducts();
+    });
+    if (maxPriceInput) maxPriceInput.addEventListener("input", () => {
+        maxPrice = maxPriceInput.value.trim();
+        filterProducts();
+    });
+    if (resetShopFilters) {
+        resetShopFilters.addEventListener("click", () => {
+            currentCategory = "all";
+            searchQuery = "";
+            currentSort = "featured";
+            minPrice = "";
+            maxPrice = "";
+            if (searchInput) searchInput.value = "";
+            if (clearSearchBtn) clearSearchBtn.style.display = "none";
+            if (sortSelect) sortSelect.value = "featured";
+            if (minPriceInput) minPriceInput.value = "";
+            if (maxPriceInput) maxPriceInput.value = "";
+            categoryPills.forEach(pill => {
+                const active = pill.dataset.category === "all";
+                pill.classList.toggle("active", active);
+                pill.setAttribute("aria-pressed", String(active));
+            });
+            filterProducts();
+        });
+    }
+    window.addEventListener("vellora:currency-updated", filterProducts);
 
     // ==========================================
     // 2. 3D CARD TILT EFFECT
