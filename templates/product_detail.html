@@ -89,8 +89,17 @@
             <img src="{{ item.image }}">
 
             <h3>{{ item.name }}</h3>
-
+            {% if item.rating is not none and item.rating_count %}
+            <p class="product-rating"><span aria-hidden="true">★</span> {{ "%.1f"|format(item.rating) }} <small>({{ item.rating_count }} ratings)</small></p>
+            {% else %}
+            <p class="product-rating product-rating-empty">Not yet rated</p>
+            {% endif %}
+            {% if item.sale_type == "direct" %}
             <p class="money" data-base-price="{{ item.price }}" data-base-currency="{{ item.currency }}">{{ item.currency }} {{ "%.2f"|format(item.price) }}</p>
+            {% else %}
+            <p class="affiliate-price-note">See retailer for current price</p>
+            {% endif %}
+            <span class="related-card-cta">View details ↗</span>
 
         </a>
 
