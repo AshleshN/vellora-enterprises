@@ -37,6 +37,25 @@ document.addEventListener("DOMContentLoaded", () => {
     let minPrice = "";
     let maxPrice = "";
 
+    const priceFilterNote = document.getElementById("priceFilterNote");
+    function updatePriceControlAvailability() {
+        const state = window.velloraCurrencyState;
+        const ratesReady = Boolean(state && state.rates && state.rates[state.selected]);
+        if (minPriceInput) minPriceInput.disabled = !ratesReady;
+        if (maxPriceInput) maxPriceInput.disabled = !ratesReady;
+        if (sortSelect) {
+            const low = sortSelect.querySelector('option[value="price-low"]');
+            const high = sortSelect.querySelector('option[value="price-high"]');
+            if (low) low.disabled = !ratesReady;
+            if (high) high.disabled = !ratesReady;
+            if (!ratesReady && (sortSelect.value === "price-low" || sortSelect.value === "price-high")) {
+                sortSelect.value = "featured";
+                currentSort = "featured";
+            }
+        }
+        if (priceFilterNote) priceFilterNote.hidden = ratesReady;
+    }
+
     function displayPrice(card) {
         const amount = Number(card.dataset.price);
         if (!Number.isFinite(amount) || card.dataset.price === "") return null;
@@ -163,7 +182,9 @@ document.addEventListener("DOMContentLoaded", () => {
             filterProducts();
         });
     }
-    window.addEventListener("vellora:currency-updated", filterProducts);
+    window.addEventListener("vellora:currency-updated", () => { updatePriceControlAvailability(); filterProducts(); });
+
+    updatePriceControlAvailability();
 
     // ==========================================
     // 2. 3D CARD TILT EFFECT
