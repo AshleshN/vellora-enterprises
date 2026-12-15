@@ -407,7 +407,7 @@ def exchange_rates():
 
 @app.route("/shopping")
 def shopping():
-    products = Product.query.filter_by(is_active=True).all()
+    products = Product.query.filter_by(is_active=True).order_by(Product.id.desc()).all()
     click_rows = (db.session.query(AffiliateClick.product_id, db.func.count(AffiliateClick.id))
                   .filter(AffiliateClick.product_id.isnot(None))
                   .group_by(AffiliateClick.product_id).all())
@@ -1056,7 +1056,8 @@ def edit_product(product_id):
                     or (sale_type == "affiliate" and (not parsed or parsed.scheme != "https" or not parsed.netloc))
                     or (rating is not None and not 0 <= rating <= 5)
                     or (rating_count is not None and rating_count < 0)
-                    or ((rating is None) != (rating_count is None))):
+                    or ((rating is None) != (rating_count is None))
+                    or (rating is not None and rating_count < 1)):
                 raise ValueError
         except (TypeError, ValueError):
             flash("Check product details, stock, rating (0–5), rating count and HTTPS retailer link.", "error")
@@ -1134,8 +1135,8 @@ def add_product():
         except ValueError:
             flash("Enter a valid rating and rating count.", "error")
             return redirect(url_for("add_product"))
-        if (stock_text and not stock_text.isdigit()) or (rating is not None and not 0 <= rating <= 5) or (rating_count is not None and rating_count < 0) or ((rating is None) != (rating_count is None)):
-            flash("Stock must be zero or greater. Ratings must be between 0 and 5 with a matching rating count.", "error")
+        if (stock_text and not stock_text.isdigit()) or (rating is not None and not 0 <= rating <= 5) or (rating_count is not None and rating_count < 0) or ((rating is None) != (rating_count is None)) or (rating is not None and rating_count < 1):
+            flash("Stock must be zero or greater. Ratings must be between 0 and 5 with a matching positive rating count.", "error")
             return redirect(url_for("add_product"))
         new_product = Product(
             name=name,
