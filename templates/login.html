@@ -20,7 +20,7 @@
                 <label for="login-email">Email address</label>
                 <input id="login-email" type="email" name="email" placeholder="you@example.com" autocomplete="email" required>
                 <label for="login-password">Password</label>
-                <input id="login-password" type="password" name="password" placeholder="Enter your password" autocomplete="current-password" required>
+                <div class="auth-password-field">\n                    <input id="login-password" type="password" name="password" placeholder="Enter your password" autocomplete="current-password" aria-describedby="login-password-toggle" required>\n                    <button class="auth-password-toggle" id="login-password-toggle" type="button" aria-controls="login-password" aria-pressed="false" aria-label="Show password">Show</button>\n                </div>
                 <button type="submit" class="auth-submit">Log in <span aria-hidden="true">→</span></button>
             </form>
             <p class="auth-switch">New to Vellora? <a href="{{ url_for('signup') }}">Create an account</a></p>
