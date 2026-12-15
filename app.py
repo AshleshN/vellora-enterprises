@@ -413,7 +413,7 @@ def shopping():
                   .group_by(AffiliateClick.product_id).all())
     sales_rows = (db.session.query(OrderItem.product_id, db.func.coalesce(db.func.sum(OrderItem.quantity), 0))
                   .join(Order, Order.id == OrderItem.order_id)
-                  .filter(Order.status.in_(("paid", "shipped", "delivered")), OrderItem.product_id.isnot(None))
+                  .filter(Order.status.in_(("paid", "shipped", "delivered", "cod_delivered")), OrderItem.product_id.isnot(None))
                   .group_by(OrderItem.product_id).all())
     popularity = {product.id: 0 for product in products}
     for product_id, clicks in click_rows:
