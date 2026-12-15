@@ -29,16 +29,17 @@
         <div class="shop-refine" aria-label="Refine and sort products">
             <div class="shop-price-filter">
                 <label for="minPrice">Min price</label>
-                <input id="minPrice" type="number" min="0" step="0.01" inputmode="decimal" placeholder="No minimum">
+                <input id="minPrice" type="number" min="0" step="0.01" inputmode="decimal" placeholder="No minimum" disabled>
                 <label for="maxPrice">Max price</label>
-                <input id="maxPrice" type="number" min="0" step="0.01" inputmode="decimal" placeholder="No maximum">
+                <input id="maxPrice" type="number" min="0" step="0.01" inputmode="decimal" placeholder="No maximum" disabled>
             </div>
+            <small id="priceFilterNote" class="price-filter-note">Price filters and sorting activate when live currency rates are available.</small>
             <label class="shop-sort" for="productSort">Sort by
                 <select id="productSort">
                     <option value="featured">Featured</option>
-                    <option value="price-low">Price: low to high</option>
-                    <option value="price-high">Price: high to low</option>
-                    <option value="popular">Popularity</option>
+                    <option value="price-low" disabled>Price: low to high</option>
+                    <option value="price-high" disabled>Price: high to low</option>
+                    <option value="popular">Popularity (interest & sales)</option>
                 </select>
             </label>
             <button class="shop-reset" id="resetShopFilters" type="button">Clear filters</button>
