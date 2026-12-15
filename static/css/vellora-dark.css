@@ -86,3 +86,8 @@ body.dark .settings-logout:hover{background:#49312b!important}
 body.dark .admin-card th,body.dark .admin-card td{color:#cbd2c5!important;border-color:#39463b!important}
 body.dark .admin-card tr:hover{background:#253128!important}
 @media(max-width:992px){body.dark .nav-links{background:#1b241e!important;border-color:#354238!important;box-shadow:-14px 0 35px rgba(0,0,0,.3)!important}body.dark .nav-links a{color:#c3cbbb!important}}
+
+
+body.dark .auth-password-toggle{color:#c0cbb5}
+body.dark .auth-password-toggle:hover{color:#e1e8d9}
+body.dark .auth-password-toggle:focus-visible{outline-color:#a8b99c}
