@@ -130,3 +130,22 @@ button,.btn-premium,.buy-btn,.product-btn,.premium-btn,.details-btn,.checkout-bt
 .auth-password-toggle{position:absolute;top:50%;right:13px;transform:translateY(-50%);padding:6px 2px;border:0;background:transparent;color:#617d65;font-family:inherit;font-size:11px;font-weight:600;line-height:1;letter-spacing:.02em}
 .auth-password-toggle:hover{color:#405f45;text-decoration:underline;text-underline-offset:3px}
 .auth-password-toggle:focus-visible{outline:2px solid #718875;outline-offset:3px;border-radius:3px}
+
+
+/* Shop filters, product ratings and clear product actions */
+.shop-refine{display:flex;align-items:end;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:18px 0 4px;border-top:1px solid #e8e6de}
+.shop-price-filter{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.shop-price-filter label,.shop-sort{font-size:11px;color:#748174;font-weight:650}
+.shop-price-filter input,.shop-sort select{height:37px;min-width:105px;padding:0 10px;border:1px solid #e4e6dc;border-radius:9px;background:#fffefa;color:#354238;font:inherit;font-size:12px}
+.shop-sort{display:flex;align-items:center;gap:9px}
+.shop-sort select{min-width:150px}
+.shop-reset{height:37px;padding:0 13px;border:1px solid #dfe4da;border-radius:9px;background:transparent;color:#617763;font:inherit;font-size:11px;font-weight:700;cursor:pointer}
+.shop-reset:hover{background:#edf1e9}
+.product-rating{margin:7px 0 0;color:#687d60;font-size:12px;font-weight:700}
+.product-rating>span{color:#b28a42;margin-right:3px}
+.product-rating small{color:#92998f;font-size:10px;font-weight:500}
+.product-rating-empty{color:#92998f;font-weight:500}
+.product-info .price{margin:8px 0;color:#718875;font-weight:700;font-size:15px}
+.product-info .affiliate-price-note{color:#8b9388;font-weight:500;font-size:12px}
+.product-info .buy-btn{min-height:42px}
+@media(max-width:560px){.shop-refine{align-items:stretch;flex-direction:column}.shop-price-filter{display:grid;grid-template-columns:auto 1fr auto 1fr}.shop-price-filter input{min-width:0;width:100%;box-sizing:border-box}.shop-sort{justify-content:space-between}.shop-sort select{flex:1}}
