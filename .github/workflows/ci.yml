@@ -20,7 +20,7 @@ jobs:
       - name: Install application dependencies
         run: python -m pip install -r requirements.txt
       - name: Compile Python modules
-        run: python -m py_compile app.py config.py migrations/env.py migrations/versions/0001_initial_schema.py migrations/versions/0002_hybrid_catalog.py migrations/versions/0003_order_delivery.py migrations/versions/0004_cod_fee.py migrations/versions/0005_checkout_idempotency.py migrations/versions/0006_contact_messages.py
+        run: python -m py_compile app.py config.py migrations/env.py migrations/versions/0001_initial_schema.py migrations/versions/0002_hybrid_catalog.py migrations/versions/0003_order_delivery.py migrations/versions/0004_cod_fee.py migrations/versions/0005_checkout_idempotency.py migrations/versions/0006_contact_messages.py migrations/versions/0007_product_ratings.py
       - name: Apply migrations and smoke-test app
         env:
           DATABASE_URL: sqlite:////tmp/vellora-ci.db

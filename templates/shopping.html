@@ -26,16 +26,35 @@
             <button class="category-pill" data-category="wearables" type="button" aria-pressed="false">Wearables</button>
             <button class="category-pill" data-category="gaming" type="button" aria-pressed="false">Gaming</button>
         </div>
+        <div class="shop-refine" aria-label="Refine and sort products">
+            <div class="shop-price-filter">
+                <label for="minPrice">Min price (selected currency)</label>
+                <input id="minPrice" type="number" min="0" step="0.01" inputmode="decimal" placeholder="No minimum" disabled>
+                <label for="maxPrice">Max price (selected currency)</label>
+                <input id="maxPrice" type="number" min="0" step="0.01" inputmode="decimal" placeholder="No maximum" disabled>
+            </div>
+            <small id="priceFilterNote" class="price-filter-note">Price filters and sorting activate when live currency rates are available.</small>
+            <small class="price-filter-disclaimer">Price ranges use your selected currency. Affiliate products are excluded because retailer prices can change.</small>
+            <label class="shop-sort" for="productSort">Sort by
+                <select id="productSort">
+                    <option value="featured">Featured</option>
+                    <option value="price-low" disabled>Price: low to high</option>
+                    <option value="price-high" disabled>Price: high to low</option>
+                    <option value="popular">Popularity (interest & sales)</option>
+                </select>
+            </label>
+            <button class="shop-reset" id="resetShopFilters" type="button">Clear filters</button>
+        </div>
     </section>
 
     <div class="collection-heading">
         <div><p class="shop-kicker">CURATED FOR YOU</p><h2>The collection</h2></div>
-        <span class="collection-note">A little something for every day.</span>
+        <span class="collection-note" id="productResultCount">{{ products|length }} products</span>
     </div>
 
     <section class="products-grid" id="productsGrid" aria-label="Products">
         {% for product in products %}
-        <article class="product-card" data-name="{{ product.name|lower }}" data-description="{{ (product.description or '')|lower }}" data-category="{{ product.category|lower }}">
+        <article class="product-card" data-name="{{ product.name|lower }}" data-description="{{ (product.description or '')|lower }}" data-category="{{ product.category|lower }}" data-price="{{ product.price if product.sale_type == 'direct' else '' }}" data-currency="{{ product.currency }}" data-popularity="{{ popularity.get(product.id, 0) }}">
             <a class="product-image" href="{{ url_for('product_detail', product_id=product.id) }}" aria-label="View {{ product.name }}">
                 {% if product.image %}<img src="{{ product.image }}" alt="{{ product.name }}" loading="lazy">{% else %}<div class="product-image-placeholder"><span>V</span><small>VELLORA</small></div>{% endif %}
                 <span class="product-image-label">DISCOVER</span>
@@ -43,13 +62,18 @@
             <div class="product-info">
                 <div class="product-card-topline"><span class="product-type">{{ "Partner pick" if product.sale_type == "affiliate" else "Vellora selection" }}</span><span class="product-category-label">{{ product.category|replace('_',' ')|title }}</span></div>
                 <h3>{{ product.name }}</h3>
-                {% if product.sale_type == "direct" %}
-                <p class="price">{{ product.currency }} {{ "%.2f"|format(product.price) }}</p>
+                {% if product.rating is not none and product.rating_count %}
+                <p class="product-rating" aria-label="Rated {{ '%.1f'|format(product.rating) }} out of 5 from {{ product.rating_count }} ratings"><span aria-hidden="true">★</span> {{ "%.1f"|format(product.rating) }} <small>({{ product.rating_count }} ratings)</small></p>
                 {% else %}
-                <p class="price affiliate-price-note">Check retailer for latest price</p>
+                <p class="product-rating product-rating-empty">Not yet rated</p>
+                {% endif %}
+                {% if product.sale_type == "direct" %}
+                <p class="price money" data-base-price="{{ product.price }}" data-base-currency="{{ product.currency }}">{{ product.currency }} {{ "%.2f"|format(product.price) }}</p>
+                {% else %}
+                <p class="price affiliate-price-note">See retailer for current price</p>
                 {% endif %}
                 <p class="description">{{ product.description or "A thoughtful pick for your everyday." }}</p>
-                <a href="{{ url_for('product_detail', product_id=product.id) }}" class="buy-btn">{% if product.sale_type == "affiliate" %}Check retailer price{% else %}Explore item{% endif %} <span aria-hidden="true">↗</span></a>
+                <a href="{{ url_for('product_detail', product_id=product.id) }}" class="buy-btn">{% if product.sale_type == "affiliate" %}View retailer details{% else %}View product{% endif %} <span aria-hidden="true">↗</span></a>
             </div>
         </article>
         {% else %}
@@ -57,6 +81,6 @@
         {% endfor %}
     </section>
     <div id="noProductsFound" class="shop-empty-state" style="display:none"><span class="empty-mark">⌕</span><h3>No matches just yet.</h3><p>Try another search or choose a different category.</p></div>
-    <footer class="shop-bottom-note"><span>✳</span> Good things, thoughtfully selected.</footer>
+    <div class="shop-bottom-note"><span>✳</span> Good things, thoughtfully selected.</div>
 </section>
 {% endblock %}

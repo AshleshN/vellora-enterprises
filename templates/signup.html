@@ -22,7 +22,10 @@
                 <label for="signup-email">Email address</label>
                 <input id="signup-email" type="email" name="email" placeholder="you@example.com" autocomplete="email" required>
                 <label for="signup-password">Create a password</label>
-                <input id="signup-password" type="password" name="password" placeholder="Choose a secure password" autocomplete="new-password" required>
+                <div class="auth-password-field">
+                    <input id="signup-password" type="password" name="password" placeholder="Choose a secure password" autocomplete="new-password" aria-describedby="signup-password-toggle" required>
+                    <button class="auth-password-toggle" id="signup-password-toggle" type="button" aria-controls="signup-password" aria-pressed="false" aria-label="Show password">Show</button>
+                </div>
                 <button type="submit" class="auth-submit">Create account <span aria-hidden="true">→</span></button>
             </form>
             <p class="auth-switch">Already have an account? <a href="{{ url_for('login') }}">Log in</a></p>

@@ -69,6 +69,8 @@ class Product(db.Model):
     merchant_name = db.Column(db.String(120))
     is_active = db.Column(db.Boolean, nullable=False, default=True, server_default="1")
     stock_quantity = db.Column(db.Integer)
+    rating = db.Column(db.Float)
+    rating_count = db.Column(db.Integer)
 
 
 class AffiliateClick(db.Model):
@@ -406,7 +408,21 @@ def exchange_rates():
 @app.route("/shopping")
 def shopping():
     products = Product.query.filter_by(is_active=True).order_by(Product.id.desc()).all()
-    return render_template("shopping.html", products=products)
+    click_rows = (db.session.query(AffiliateClick.product_id, db.func.count(AffiliateClick.id))
+                  .filter(AffiliateClick.product_id.isnot(None))
+                  .group_by(AffiliateClick.product_id).all())
+    sales_rows = (db.session.query(OrderItem.product_id, db.func.coalesce(db.func.sum(OrderItem.quantity), 0))
+                  .join(Order, Order.id == OrderItem.order_id)
+                  .filter(Order.status.in_(("paid", "shipped", "delivered", "cod_delivered")), OrderItem.product_id.isnot(None))
+                  .group_by(OrderItem.product_id).all())
+    popularity = {product.id: 0 for product in products}
+    for product_id, clicks in click_rows:
+        if product_id in popularity:
+            popularity[product_id] += int(clicks or 0)
+    for product_id, units in sales_rows:
+        if product_id in popularity:
+            popularity[product_id] += int(units or 0)
+    return render_template("shopping.html", products=products, popularity=popularity)
 
 @app.route("/product/<int:product_id>")
 def product_detail(product_id):
@@ -1025,6 +1041,10 @@ def edit_product(product_id):
         try:
             price = float(request.form.get("price", "0"))
             stock_text = request.form.get("stock_quantity", "").strip()
+            rating_text = request.form.get("rating", "").strip()
+            rating_count_text = request.form.get("rating_count", "").strip()
+            rating = float(rating_text) if rating_text else None
+            rating_count = int(rating_count_text) if rating_count_text else None
             sale_type = request.form.get("sale_type", "direct").strip().lower()
             currency = request.form.get("currency", "INR").strip().upper()
             affiliate_link = request.form.get("affiliate_link", "").strip()
@@ -1033,10 +1053,14 @@ def edit_product(product_id):
                     or sale_type not in {"direct", "affiliate"}
                     or currency not in {"INR", "USD", "EUR", "GBP"}
                     or (stock_text and not stock_text.isdigit())
-                    or (sale_type == "affiliate" and (not parsed or parsed.scheme != "https" or not parsed.netloc))):
+                    or (sale_type == "affiliate" and (not parsed or parsed.scheme != "https" or not parsed.netloc))
+                    or (rating is not None and not 0 <= rating <= 5)
+                    or (rating_count is not None and rating_count < 0)
+                    or ((rating is None) != (rating_count is None))
+                    or (rating is not None and rating_count < 1)):
                 raise ValueError
         except (TypeError, ValueError):
-            flash("Check the product name, price, stock, sales type, currency and HTTPS retailer link.", "error")
+            flash("Check product details, stock, rating (0–5), rating count and HTTPS retailer link.", "error")
             return redirect(url_for("edit_product", product_id=product.id))
         sku = request.form.get("sku", "").strip() or None
         if sku and Product.query.filter(Product.sku == sku, Product.id != product.id).first():
@@ -1053,6 +1077,8 @@ def edit_product(product_id):
         product.image = request.form.get("image", "").strip() or None
         product.affiliate_link = affiliate_link if sale_type == "affiliate" else None
         product.stock_quantity = int(stock_text) if sale_type == "direct" and stock_text else None
+        product.rating = rating
+        product.rating_count = rating_count
         db.session.commit()
         flash("Product details updated.", "success")
         return redirect(url_for("admin_dashboard") + "#catalogue")
@@ -1101,8 +1127,16 @@ def add_product():
             flash("That SKU is already in use.", "error")
             return redirect(url_for("add_product"))
         stock_text = request.form.get("stock_quantity", "").strip()
-        if stock_text and not stock_text.isdigit():
-            flash("Stock quantity must be zero or greater.", "error")
+        rating_text = request.form.get("rating", "").strip()
+        rating_count_text = request.form.get("rating_count", "").strip()
+        try:
+            rating = float(rating_text) if rating_text else None
+            rating_count = int(rating_count_text) if rating_count_text else None
+        except ValueError:
+            flash("Enter a valid rating and rating count.", "error")
+            return redirect(url_for("add_product"))
+        if (stock_text and not stock_text.isdigit()) or (rating is not None and not 0 <= rating <= 5) or (rating_count is not None and rating_count < 0) or ((rating is None) != (rating_count is None)) or (rating is not None and rating_count < 1):
+            flash("Stock must be zero or greater. Ratings must be between 0 and 5 with a matching positive rating count.", "error")
             return redirect(url_for("add_product"))
         new_product = Product(
             name=name,
@@ -1115,7 +1149,9 @@ def add_product():
             sku=sku,
             category=category[:80],
             merchant_name=request.form.get("merchant_name", "").strip() or None,
-            stock_quantity=(int(stock_text) if sale_type == "direct" and stock_text else None)
+            stock_quantity=(int(stock_text) if sale_type == "direct" and stock_text else None),
+            rating=rating,
+            rating_count=rating_count
         )
         db.session.add(new_product)
         db.session.commit()

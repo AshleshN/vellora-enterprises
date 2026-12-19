@@ -86,3 +86,22 @@ body.dark .settings-logout:hover{background:#49312b!important}
 body.dark .admin-card th,body.dark .admin-card td{color:#cbd2c5!important;border-color:#39463b!important}
 body.dark .admin-card tr:hover{background:#253128!important}
 @media(max-width:992px){body.dark .nav-links{background:#1b241e!important;border-color:#354238!important;box-shadow:-14px 0 35px rgba(0,0,0,.3)!important}body.dark .nav-links a{color:#c3cbbb!important}}
+
+
+body.dark .auth-password-toggle{color:#c0cbb5}
+body.dark .auth-password-toggle:hover{color:#e1e8d9}
+body.dark .auth-password-toggle:focus-visible{outline-color:#a8b99c}
+
+
+body.dark .shop-refine{border-color:#39443a}
+body.dark .shop-price-filter label,body.dark .shop-sort{color:#aeb9a9}
+body.dark .shop-price-filter input,body.dark .shop-sort select{background:#202a22;border-color:#465346;color:#e8eadf}
+body.dark .shop-reset{border-color:#4b594b;color:#c0cbb6}
+body.dark .shop-reset:hover{background:#2d3a2e}
+body.dark .product-rating{color:#c0cdaf}
+body.dark .product-rating small,body.dark .product-rating-empty,body.dark .product-info .affiliate-price-note{color:#a2aa9f}
+
+body.dark .price-filter-note{color:#a2ad9f}
+body.dark .related-card-cta{color:#c0cbb6}
+
+body.dark .price-filter-disclaimer{color:#a2ad9f}
